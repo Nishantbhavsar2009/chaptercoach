@@ -1,0 +1,102 @@
+// localStorage persistence. No accounts, no network. Everything is validated on load/import.
+import { dayIndex, DAY } from './sm2.js';
+
+const KEY = 'chaptercoach.v1';
+export const LIMITS = { chapters: 20, textChars: 30000, questions: 60, history: 60 };
+
+const empty = () => ({ v: 1, chapters: [], cards: {}, clockOffsetDays: 0, demo: false, activeChapter: null });
+
+let mem = null;
+let storageOk = true;
+
+export function load() {
+  if (mem) return mem;
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null;
+    mem = raw ? sanitize(JSON.parse(raw)) : empty();
+  } catch { mem = empty(); }
+  return mem;
+}
+
+export function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(mem)); storageOk = true; } catch { storageOk = false; }
+  return storageOk;
+}
+export const storageWorks = () => storageOk;
+
+const str = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
+const num = (x, d = 0) => (Number.isFinite(x) ? x : d);
+
+export function sanitize(o) {
+  const s = empty();
+  if (!o || typeof o !== 'object') return s;
+  s.clockOffsetDays = Math.max(0, Math.min(400, num(o.clockOffsetDays)));
+  s.demo = !!o.demo;
+  for (const c of (Array.isArray(o.chapters) ? o.chapters : []).slice(0, LIMITS.chapters)) {
+    if (!c || typeof c.id !== 'string') continue;
+    const questions = (Array.isArray(c.questions) ? c.questions : []).slice(0, LIMITS.questions).filter(validQuestion).map(cleanQuestion);
+    s.chapters.push({
+      id: str(c.id, 60), title: str(c.title, 120) || 'Untitled chapter', text: str(c.text, LIMITS.textChars),
+      createdAt: num(c.createdAt), engine: str(c.engine, 60), questions, stats: c.stats && typeof c.stats === 'object' ? {
+        candidates: num(c.stats.candidates), grounded: num(c.stats.grounded), dropped: num(c.stats.dropped), shown: num(c.stats.shown),
+      } : null, sample: !!c.sample,
+    });
+  }
+  const ids = new Set(s.chapters.flatMap((c) => c.questions.map((q) => q.id)));
+  for (const [id, c] of Object.entries(o.cards && typeof o.cards === 'object' ? o.cards : {})) {
+    if (!ids.has(id) || !c) continue;
+    s.cards[id] = {
+      id, ease: Math.max(1.3, Math.min(4, num(c.ease, 2.5))), reps: Math.max(0, num(c.reps)), interval: Math.max(0, num(c.interval)),
+      due: num(c.due, -1), last: num(c.last), lapses: Math.max(0, num(c.lapses)),
+      history: (Array.isArray(c.history) ? c.history : []).slice(-LIMITS.history).map((h) => ({
+        t: num(h?.t), q: Math.max(0, Math.min(5, num(h?.q))), ok: !!h?.ok, iv: num(h?.iv), prevIv: h?.prevIv == null ? null : num(h.prevIv), prevT: h?.prevT == null ? null : num(h.prevT),
+      })),
+    };
+  }
+  s.activeChapter = s.chapters.some((c) => c.id === o.activeChapter) ? o.activeChapter : s.chapters[0]?.id ?? null;
+  return s;
+}
+
+function validQuestion(q) {
+  return q && typeof q.id === 'string' && ['mcq', 'fill', 'explain', 'short'].includes(q.type) && typeof q.prompt === 'string' && typeof q.answer === 'string'
+    && q.evidence && Number.isInteger(q.evidence.start) && Number.isInteger(q.evidence.end);
+}
+function cleanQuestion(q) {
+  return {
+    id: str(q.id, 40), type: q.type, difficulty: Math.max(1, Math.min(3, num(q.difficulty, 2))), prompt: str(q.prompt, 600), answer: str(q.answer, 600),
+    options: Array.isArray(q.options) ? q.options.slice(0, 6).map((o) => str(String(o), 200)) : undefined,
+    answerIndex: Number.isInteger(q.answerIndex) ? q.answerIndex : undefined, focus: q.focus ? str(q.focus, 100) : undefined,
+    requiredKeys: Array.isArray(q.requiredKeys) ? q.requiredKeys.slice(0, 8).map((k) => str(String(k), 80)) : undefined, hint: q.hint ? str(q.hint, 100) : undefined,
+    evidence: { start: q.evidence.start, end: q.evidence.end, text: str(q.evidence.text, 800), sentenceIdx: num(q.evidence.sentenceIdx) },
+    answerSpan: Array.isArray(q.answerSpan) ? q.answerSpan.slice(0, 2).map((x) => num(x)) : undefined,
+    engine: str(q.engine, 60), source: str(q.source, 60), grounding: q.grounding && typeof q.grounding === 'object' ? { ok: !!q.grounding.ok, answerCoverage: num(q.grounding.answerCoverage), overlap: num(q.grounding.overlap), cos: q.grounding.cos == null ? null : num(q.grounding.cos) } : undefined,
+  };
+}
+
+export const now = () => Date.now() + load().clockOffsetDays * DAY;
+export const today = () => dayIndex(now());
+
+export function addChapter(ch) {
+  const s = load();
+  s.chapters = [ch, ...s.chapters.filter((c) => c.id !== ch.id)].slice(0, LIMITS.chapters);
+  s.activeChapter = ch.id;
+  const ids = new Set(s.chapters.flatMap((c) => c.questions.map((q) => q.id)));
+  for (const id of Object.keys(s.cards)) if (!ids.has(id)) delete s.cards[id];
+  save();
+}
+export function deleteChapter(id) {
+  const s = load();
+  s.chapters = s.chapters.filter((c) => c.id !== id);
+  if (s.activeChapter === id) s.activeChapter = s.chapters[0]?.id ?? null;
+  const ids = new Set(s.chapters.flatMap((c) => c.questions.map((q) => q.id)));
+  for (const k of Object.keys(s.cards)) if (!ids.has(k)) delete s.cards[k];
+  save();
+}
+export function resetAll() { mem = empty(); try { localStorage.removeItem(KEY); } catch { /* ignore */ } }
+export function exportJSON() { return JSON.stringify(load(), null, 1); }
+export function importJSON(text) {
+  if (text.length > 5_000_000) throw new Error('File too large');
+  mem = sanitize(JSON.parse(text));
+  save();
+  return mem;
+}
