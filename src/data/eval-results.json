@@ -1,0 +1,190 @@
+{
+ "generatedAt": "2026-11-30T19:01:52.210Z",
+ "embedModel": "Xenova/all-MiniLM-L6-v2",
+ "chapters": [
+  {
+   "id": "photosynthesis",
+   "title": "Photosynthesis (Biology, Class 9-10 level)",
+   "modes": {
+    "lexical": {
+     "engine": "rules+lexical",
+     "sentences": 22,
+     "keyTerms": 32,
+     "candidates": 14,
+     "grounded": 14,
+     "dropped": 0,
+     "shown": 10,
+     "groundedPct": 100,
+     "types": {
+      "mcq": 6,
+      "fill": 2,
+      "explain": 2
+     },
+     "difficulty": {
+      "1": 4,
+      "2": 5,
+      "3": 1
+     },
+     "dropReasons": []
+    },
+    "embeddings": {
+     "engine": "rules+embeddings",
+     "sentences": 22,
+     "keyTerms": 32,
+     "candidates": 14,
+     "grounded": 13,
+     "dropped": 1,
+     "shown": 10,
+     "groundedPct": 92.9,
+     "types": {
+      "mcq": 5,
+      "fill": 3,
+      "explain": 2
+     },
+     "difficulty": {
+      "1": 3,
+      "2": 6,
+      "3": 1
+     },
+     "dropReasons": [
+      "distractor-also-in-span"
+     ]
+    }
+   }
+  },
+  {
+   "id": "motion",
+   "title": "Force and Newton's laws (Physics, Class 9 level)",
+   "modes": {
+    "lexical": {
+     "engine": "rules+lexical",
+     "sentences": 19,
+     "keyTerms": 19,
+     "candidates": 14,
+     "grounded": 14,
+     "dropped": 0,
+     "shown": 10,
+     "groundedPct": 100,
+     "types": {
+      "fill": 3,
+      "explain": 2,
+      "mcq": 5
+     },
+     "difficulty": {
+      "1": 4,
+      "2": 5,
+      "3": 1
+     },
+     "dropReasons": []
+    },
+    "embeddings": {
+     "engine": "rules+embeddings",
+     "sentences": 19,
+     "keyTerms": 19,
+     "candidates": 14,
+     "grounded": 14,
+     "dropped": 0,
+     "shown": 10,
+     "groundedPct": 100,
+     "types": {
+      "fill": 3,
+      "explain": 2,
+      "mcq": 5
+     },
+     "difficulty": {
+      "1": 4,
+      "2": 5,
+      "3": 1
+     },
+     "dropReasons": []
+    }
+   }
+  },
+  {
+   "id": "acids",
+   "title": "Acids, bases and salts (Chemistry, Class 10 level)",
+   "modes": {
+    "lexical": {
+     "engine": "rules+lexical",
+     "sentences": 23,
+     "keyTerms": 24,
+     "candidates": 12,
+     "grounded": 12,
+     "dropped": 0,
+     "shown": 10,
+     "groundedPct": 100,
+     "types": {
+      "mcq": 6,
+      "explain": 2,
+      "fill": 2
+     },
+     "difficulty": {
+      "1": 5,
+      "2": 4,
+      "3": 1
+     },
+     "dropReasons": []
+    },
+    "embeddings": {
+     "engine": "rules+embeddings",
+     "sentences": 23,
+     "keyTerms": 24,
+     "candidates": 12,
+     "grounded": 12,
+     "dropped": 0,
+     "shown": 10,
+     "groundedPct": 100,
+     "types": {
+      "mcq": 6,
+      "explain": 2,
+      "fill": 2
+     },
+     "difficulty": {
+      "1": 5,
+      "2": 4,
+      "3": 1
+     },
+     "dropReasons": []
+    }
+   }
+  }
+ ],
+ "controls": {
+  "wrongSpan": {
+   "n": 30,
+   "ok": 30,
+   "pct": 100
+  },
+  "fabricatedAnswer": {
+   "n": 24,
+   "ok": 24,
+   "pct": 100
+  },
+  "plausibleWrongAnswer": {
+   "n": 24,
+   "ok": 24,
+   "pct": 100
+  },
+  "offTopicStem": {
+   "n": 30,
+   "ok": 30,
+   "pct": 100
+  },
+  "forgedSpan": {
+   "n": 30,
+   "ok": 30,
+   "pct": 100
+  },
+  "untouchedAccepted": {
+   "n": 30,
+   "ok": 30,
+   "pct": 100
+  }
+ },
+ "notes": [
+  "Rules-engine questions are built FROM a source sentence, so their groundedness is high by construction; the number that matters is how reliably the verifier REJECTS corrupted questions (negative controls).",
+  "The on-device LLM path (WebGPU) is not part of this offline evaluation: headless CI has no WebGPU. Its output goes through the same verifier in the app and the drop count is shown live.",
+  "Groundedness means \"the question is answerable from, and consistent with, the cited sentence\" — it does not prove the sentence itself is scientifically correct."
+ ],
+ "totalQuestionsChecked": 30
+}

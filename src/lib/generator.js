@@ -2,7 +2,7 @@
 // Neural embeddings (optional) improve distractor choice; everything is then checked by the grounding verifier.
 import {
   normalizePassage, splitSentences, extractKeyTerms, findTerm, tokenize, stem, isContentWord,
-  hashString, rng, shuffle, stripDeterminer, contentStems,
+  hashString, rng, shuffle, stripDeterminer, contentStems, levenshtein,
 } from './text.js';
 import { isVerbOrModifier } from './lexicon.js';
 import { filterGrounded, cosine } from './grounding.js';
@@ -72,6 +72,8 @@ function rankDistractors(answer, sent, an, vecs) {
     const keys = t.key.split(' ');
     if (keys.every((k) => ansKeys.has(k)) || [...ansKeys].every((k) => keys.includes(k))) continue;
     if (findTerm(sent.s.text, t.term)) continue;
+    const la = answer.term.term.toLowerCase(), lt = t.term.toLowerCase();
+    if (la.length > 3 && levenshtein(la, lt) <= Math.max(2, Math.floor(la.length / 4))) continue; // leaf/leaves, stoma/stomata: spelling variants of the answer
     if (Math.abs(t.words - answer.term.words) > 1) continue;
     if (/^\d/.test(t.term) !== /^\d/.test(answer.term.term)) continue;
     const lenRatio = Math.min(t.term.length, answer.term.term.length) / Math.max(t.term.length, answer.term.term.length);
@@ -84,7 +86,7 @@ function rankDistractors(answer, sent, an, vecs) {
       const va = vecs.get(answer.term.term), vt = vecs.get(t.term);
       if (va && vt) sim = cosine(va, vt);
     }
-    if (sim != null && sim > 0.92) continue; // near-synonym: would make the item ambiguous
+    if (sim != null && sim > 0.82) continue; // near-synonym: would make the item ambiguous
     const score = sim != null ? 0.6 * sim + 0.3 * shape + 0.1 * sameParagraph : 0.7 * shape + 0.3 * sameParagraph;
     out.push({ t, score, sim });
   }
