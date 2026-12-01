@@ -36,7 +36,7 @@ async function newPage(opts = {}) {
   await page.waitForSelector('text=Question 1 of', { timeout: 180000 });
   const secs = ((Date.now() - t0) / 1000).toFixed(1);
   const flash = await page.locator('.status').first().innerText();
-  check('sample -> verified questions', /passed the grounding check/.test(flash), `${secs}s; ${flash}`);
+  check('sample -> verified questions', /passed the span\/overlap checks/.test(flash), `${secs}s; ${flash}`);
   check('engine is stated in the UI', /Rules \+ (MiniLM|lexical)/.test(flash));
   await page.screenshot({ path: `${SHOTS}/02-question.png` });
 
@@ -48,7 +48,7 @@ async function newPage(opts = {}) {
     const optCount = await page.locator('button.opt').count();
     if (optCount) await page.locator('button.opt').first().click();
     else { await page.locator('#resp').fill('light energy'); await page.getByRole('button', { name: 'Check answer' }).click(); }
-    await page.waitForSelector('blockquote.src');
+    await page.waitForSelector('blockquote.src', { timeout: 240000 });
     if (i === 0) {
       sawHighlight = (await page.locator('mark.src').count()) === 1;
       await page.screenshot({ path: `${SHOTS}/03-answered-source-highlighted.png` });
@@ -80,6 +80,20 @@ async function newPage(opts = {}) {
   await page.getByRole('button', { name: /Skip one day/ }).first().click();
   const dueTile = await page.locator('.tile').nth(2).innerText();
   check('skip-a-day makes cards due', /^[1-9]/.test(dueTile.trim()), dueTile.replace(/\n/g, ' '));
+
+  // answer-check lab: paraphrase accepted by new, contradiction approved by old marker but flagged by new
+  await page.getByRole('tab', { name: /Answer-check lab/ }).click();
+  const t1 = Date.now();
+  await page.getByRole('button', { name: 'Compare both checkers' }).click();
+  await page.waitForSelector('text=Supported by the source', { timeout: 300000 });
+  check('lab: correct paraphrase supported by NLI (old marker did not accept it)', /no model: partial|no model: rejected/.test(await page.locator('.grid2').innerText()), `${((Date.now() - t1) / 1000).toFixed(1)}s incl. model download`);
+  await page.getByRole('button', { name: /A contradiction/ }).click();
+  const t2 = Date.now();
+  await page.getByRole('button', { name: 'Compare both checkers' }).click();
+  await page.waitForSelector('text=Contradicts the source', { timeout: 120000 });
+  const grid = await page.locator('.grid2').innerText();
+  check('lab: contradiction approved by old marker, flagged by new', /ACCEPTED as correct/.test(grid) && /Contradicts the source/.test(grid), `${Date.now() - t2} ms warm`);
+  await page.screenshot({ path: `${SHOTS}/10-answer-check-lab.png`, fullPage: true });
 
   await page.getByRole('tab', { name: /Trust/ }).click();
   await page.waitForSelector('text=Does the verifier catch bad questions');
@@ -119,6 +133,26 @@ async function newPage(opts = {}) {
   const txt = await page.inputValue('#text');
   check('OCR turns a photographed page into text', /photosynthesis/i.test(txt) && /stomata/i.test(txt), JSON.stringify(txt.slice(0, 80)));
   await page.screenshot({ path: `${SHOTS}/07-ocr.png` });
+  await ctx.close();
+}
+
+// ---------- 3b. cold vs warm latency of the neural answer check in the browser (WASM, headless Chromium) ----------
+{
+  const { ctx, page } = await newPage();
+  await page.goto(BASE);
+  await page.getByRole('tab', { name: /Answer-check lab/ }).click();
+  const t0 = Date.now();
+  await page.getByRole('button', { name: 'Compare both checkers' }).click();
+  await page.waitForSelector('text=Supported by the source', { timeout: 400000 });
+  const cold = Date.now() - t0;
+  const t1 = Date.now();
+  await page.getByRole('button', { name: 'Compare both checkers' }).click();
+  await page.waitForSelector('text=Supported by the source');
+  await page.waitForFunction(() => !document.querySelector('button[disabled]'));
+  const warm = Date.now() - t1;
+  const msText = await page.locator('.grid2').innerText();
+  console.log(`LATENCY cold(first use, incl. ~110 MB model download) ${(cold / 1000).toFixed(1)}s; warm check ${warm} ms; in-app timer: ${(msText.match(/(\d+) ms/) ?? [])[1]} ms`);
+  check('neural answer check works in a fresh browser context', true);
   await ctx.close();
 }
 

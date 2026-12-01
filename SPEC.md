@@ -28,7 +28,9 @@ Answer, get marked, and see the SM-2 schedule + a retention forecast update.
 | Groundedness eval on bundled chapters incl. adversarial negative controls (published in README) | Measurable, honest |
 | Runs fully in the browser; progress only in localStorage; no accounts, no keys | Access, privacy, under-18 friendly |
 
-## AI (core, keyless, in-browser)
+## AI (core, keyless, in-browser) — updated after Codex review (55/100)
+**Primary AI interaction:** source-backed semantic answer assessment: NLI (Xenova/nli-deberta-v3-xsmall) + MiniLM against the source sentence, conservative combination, "needs checking" when unsure; validated on a frozen held-out benchmark (benchmark/heldout.json). Official judging weights: AI Use & Ethics 25, Social Impact 25, Coding 20, UX & Accessibility 15, Creativity 15.
+
 1. **Engine A — WebLLM (WebGPU)**: Llama-3.2-1B-Instruct (q4f16) generates questions as JSON from numbered sentences. Opt-in download (~0.7-0.9 GB, cached).
 2. **Engine B — deterministic + neural embeddings (always works)**: sentence selection, key-term extraction, cloze/MCQ construction; distractors and
    grounding/marking use `all-MiniLM-L6-v2` embeddings via transformers.js (WASM, ~23 MB). Lexical fallback if the model cannot load.

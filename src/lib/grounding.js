@@ -2,7 +2,7 @@
 // A question is "grounded" only if (1) its evidence span really exists in the passage, (2) the correct
 // answer is supported by that span, (3) the question stem is about that span, and (4) for MCQs no wrong
 // option is also stated in the span (otherwise the question would have two right answers).
-import { contentStems, normalizeAnswer, findTerm, tokenize, stem, isContentWord } from './text.js';
+import { contentStems, normalizeAnswer, findTerm, tokenize, stem, isContentWord, hasNegation } from './text.js';
 
 export function cosine(a, b) {
   let d = 0;
@@ -57,14 +57,16 @@ export async function verifyQuestion(q, passageText, embedder = null, opts = {})
   const stemText = (q.type === 'explain' ? q.focus ?? '' : String(q.prompt ?? '')).replace(/_{2,}/g, ' ');
   out.overlap = stemOverlap(stemText, span);
   let relevant = out.overlap >= minOverlap;
-  if (!relevant && embedder) {
+  if (embedder) {
     try {
       const [a, b] = await embedder.embed([stemText, span]);
       out.cos = cosine(a, b);
-      relevant = out.cos >= minCos;
+      relevant = relevant || out.cos >= minCos;
     } catch { /* embedder unavailable: lexical only */ }
   }
   if (!relevant) reasons.push('stem-not-about-span');
+  // A question whose stem is negated ("which ... does NOT ...") while the source sentence is not cannot be confirmed by span/overlap checks.
+  if (q.type !== 'explain' && hasNegation(stemText) && !hasNegation(span)) reasons.push('negated-stem-unverified');
 
   if (q.type === 'mcq' && Array.isArray(q.options)) {
     q.options.forEach((o, i) => {

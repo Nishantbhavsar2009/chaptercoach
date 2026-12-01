@@ -271,3 +271,6 @@ export function extractKeyTerms(sentences, { max = 60 } = {}) {
   }
   return kept;
 }
+
+const NEG = /\b(?:not|no|never|none|neither|nor|cannot|without|n't)\b|n’t/i;
+export const hasNegation = (s) => NEG.test(String(s));

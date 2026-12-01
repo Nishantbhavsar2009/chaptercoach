@@ -28,6 +28,7 @@ export const isDue = (c, nowMs) => isNew(c) || c.due <= dayIndex(nowMs);
 
 /** Map marking result + student's self-rating to an SM-2 quality. */
 export function qualityFrom(result, rating = 'good') {
+  if (result === 'check') return rating === 'yes' ? 4 : rating === 'partly' ? 3 : 1; // learner self-assessment after comparing with the source
   if (result === 'wrong') return 1;
   if (result === 'partial') return 3;
   return rating === 'hard' ? 3 : rating === 'easy' ? 5 : 4;

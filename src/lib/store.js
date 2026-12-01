@@ -27,14 +27,15 @@ export const storageWorks = () => storageOk;
 const str = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
 const num = (x, d = 0) => (Number.isFinite(x) ? x : d);
 
-export function sanitize(o) {
+export function sanitize(o, { trustGrounding = true } = {}) {
   const s = empty();
   if (!o || typeof o !== 'object') return s;
   s.clockOffsetDays = Math.max(0, Math.min(400, num(o.clockOffsetDays)));
   s.demo = !!o.demo;
   for (const c of (Array.isArray(o.chapters) ? o.chapters : []).slice(0, LIMITS.chapters)) {
     if (!c || typeof c.id !== 'string') continue;
-    const questions = (Array.isArray(c.questions) ? c.questions : []).slice(0, LIMITS.questions).filter(validQuestion).map(cleanQuestion);
+    const ctext = str(c.text, LIMITS.textChars);
+    const questions = (Array.isArray(c.questions) ? c.questions : []).slice(0, LIMITS.questions).filter((q) => validQuestion(q, ctext)).map((q) => cleanQuestion(q, trustGrounding));
     s.chapters.push({
       id: str(c.id, 60), title: str(c.title, 120) || 'Untitled chapter', text: str(c.text, LIMITS.textChars),
       createdAt: num(c.createdAt), engine: str(c.engine, 60), questions, stats: c.stats && typeof c.stats === 'object' ? {
@@ -57,11 +58,21 @@ export function sanitize(o) {
   return s;
 }
 
-function validQuestion(q) {
-  return q && typeof q.id === 'string' && ['mcq', 'fill', 'explain', 'short'].includes(q.type) && typeof q.prompt === 'string' && typeof q.answer === 'string'
-    && q.evidence && Number.isInteger(q.evidence.start) && Number.isInteger(q.evidence.end);
+const squash = (x) => String(x).replace(/\s+/g, ' ').trim();
+export function validQuestion(q, chapterText) {
+  if (!q || typeof q.id !== 'string' || !['mcq', 'fill', 'explain', 'short'].includes(q.type)) return false;
+  if (typeof q.prompt !== 'string' || typeof q.answer !== 'string' || !q.prompt || !q.answer) return false;
+  const ev = q.evidence;
+  if (!ev || !Number.isInteger(ev.start) || !Number.isInteger(ev.end) || ev.start < 0 || ev.end <= ev.start || ev.end > chapterText.length) return false;
+  if (squash(chapterText.slice(ev.start, ev.end)) !== squash(ev.text ?? '')) return false; // evidence must really be in the chapter
+  if (q.type === 'mcq') {
+    if (!Array.isArray(q.options) || q.options.length < 2 || q.options.length > 6 || !q.options.every((o) => typeof o === 'string' && o)) return false;
+    if (!Number.isInteger(q.answerIndex) || q.answerIndex < 0 || q.answerIndex >= q.options.length) return false;
+    if (new Set(q.options.map(squash)).size !== q.options.length) return false;
+  }
+  return true;
 }
-function cleanQuestion(q) {
+function cleanQuestion(q, trustGrounding = true) {
   return {
     id: str(q.id, 40), type: q.type, difficulty: Math.max(1, Math.min(3, num(q.difficulty, 2))), prompt: str(q.prompt, 600), answer: str(q.answer, 600),
     options: Array.isArray(q.options) ? q.options.slice(0, 6).map((o) => str(String(o), 200)) : undefined,
@@ -69,7 +80,8 @@ function cleanQuestion(q) {
     requiredKeys: Array.isArray(q.requiredKeys) ? q.requiredKeys.slice(0, 8).map((k) => str(String(k), 80)) : undefined, hint: q.hint ? str(q.hint, 100) : undefined,
     evidence: { start: q.evidence.start, end: q.evidence.end, text: str(q.evidence.text, 800), sentenceIdx: num(q.evidence.sentenceIdx) },
     answerSpan: Array.isArray(q.answerSpan) ? q.answerSpan.slice(0, 2).map((x) => num(x)) : undefined,
-    engine: str(q.engine, 60), source: str(q.source, 60), grounding: q.grounding && typeof q.grounding === 'object' ? { ok: !!q.grounding.ok, answerCoverage: num(q.grounding.answerCoverage), overlap: num(q.grounding.overlap), cos: q.grounding.cos == null ? null : num(q.grounding.cos) } : undefined,
+    engine: str(q.engine, 60), source: str(q.source, 60), // imported grounding flags are NOT trusted: they are dropped and the UI shows no verification for them
+    grounding: trustGrounding && q.grounding && typeof q.grounding === 'object' ? { ok: !!q.grounding.ok, answerCoverage: num(q.grounding.answerCoverage), overlap: num(q.grounding.overlap), cos: q.grounding.cos == null ? null : num(q.grounding.cos) } : undefined,
   };
 }
 
@@ -96,7 +108,10 @@ export function resetAll() { mem = empty(); try { localStorage.removeItem(KEY); 
 export function exportJSON() { return JSON.stringify(load(), null, 1); }
 export function importJSON(text) {
   if (text.length > 5_000_000) throw new Error('File too large');
-  mem = sanitize(JSON.parse(text));
+  const next = sanitize(JSON.parse(text), { trustGrounding: false });
+  if (!mem) load();
+  for (const k of Object.keys(mem)) delete mem[k]; // keep ONE authoritative object so every holder of load() sees the import
+  Object.assign(mem, next);
   save();
   return mem;
 }

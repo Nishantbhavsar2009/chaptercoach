@@ -171,7 +171,7 @@ export async function generateQuestions(rawText, opts = {}) {
     } catch { vecs = null; }
   }
 
-  const plan = ['mcq', 'mcq', 'fill', 'mcq', 'explain', 'mcq', 'fill', 'mcq', 'explain', 'mcq', 'fill', 'mcq'];
+  const plan = ['mcq', 'explain', 'mcq', 'fill', 'explain', 'mcq', 'explain', 'mcq', 'fill', 'explain', 'mcq', 'fill'];
   const built = [];
   const usedAnswers = new Map();
   const target = count + 4; // oversample, the verifier may drop some

@@ -8,7 +8,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "eval": "node scripts/eval.mjs"
+    "eval": "node scripts/eval.mjs",
+    "assess:heldout": "node scripts/assess-eval.mjs heldout --write",
+    "assess:dev": "node scripts/assess-eval.mjs dev"
   },
   "keywords": [],
   "author": "",

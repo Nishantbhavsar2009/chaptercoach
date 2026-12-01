@@ -5,51 +5,69 @@
 - **Live demo:** https://chaptercoach.vercel.app
 - **Hackathon:** Teens in AI Global Challenge 2027, track *AI for Education & Access to Learning*
 - ![question with highlighted source](docs/screenshots/03-answered-source-highlighted.png)
+![answer-check lab](docs/screenshots/10-answer-check-lab.png)
 
 > Built with Claude Code and Codex; the team reviewed, directed and tested all code.
 
 ## What it does
 1. **Input:** pick a bundled sample chapter, paste text, or photograph a page (OCR with tesseract.js).
-2. **Generate:** MCQ, fill-in-the-blank and "explain" questions, graded Easy/Medium/Hard. The UI always says which engine wrote them.
-3. **Verify:** a grounding verifier checks that each question's cited source span exists, contains the answer, matches the question, and (for MCQ) that no wrong option is also stated in the source. Failing questions are dropped and counted.
-4. **Practise:** answer, get marked, see the source sentence highlighted in the chapter. "Peek at source" is allowed but counts as a hint.
-5. **Schedule:** SM-2 spaced repetition decides what is due.
-6. **Forecast:** a 30-day retention forecast, with a one-parameter forgetting-curve fit to the student's own answers.
+2. **Generate:** MCQ, fill-in-the-blank and "explain" questions (about 4 in 10 are explanations), graded Easy/Medium/Hard. The UI always says which engine wrote them.
+3. **Span/overlap check:** each question's cited source span must exist, contain the answer, share wording with the question, and (MCQ) no wrong option may also be stated in the source; a negated stem is rejected unless the source is negated. This confirms the question *points at* a real sentence. It does **not** prove the meaning agrees with the sentence.
+4. **Practise, with neural answer checking (the core AI interaction):** for an explanation you write, an on-device **NLI model** asks whether the source sentence *supports* or *contradicts* what you wrote, MiniLM measures similarity and finds the closest corrective sentence in the chapter, and the result is combined conservatively: confirmed only when confident, otherwise **"needs checking"** and you compare with the highlighted source and rate yourself.
+5. **Schedule:** SM-2 spaced repetition decides what is due; self-rated "needs checking" answers feed it only after you rate them.
+6. **Forecast:** a 30-day retention forecast with a one-parameter forgetting-curve fit to the student's own answers.
+7. **Answer-check lab (tab):** type or pick an answer and see the old word-overlap marker next to the new neural check.
 
 ## AI used (all on-device, keyless)
 | Component | Model / tool | Role |
 |---|---|---|
-| Embeddings | `Xenova/all-MiniLM-L6-v2` (8-bit ONNX) via transformers.js, WASM | distractor choice, grounding relevance, marking free-text answers |
-| Question writer (default) | deterministic engine: sentence scoring, key-term extraction, cloze/MCQ construction | always works, no WebGPU needed |
-| Question writer (experimental) | WebLLM + Llama-3.2-1B-Instruct or Qwen2.5-1.5B-Instruct (4-bit), WebGPU | optional ~0.7-1 GB download |
+| Answer checking | `Xenova/nli-deberta-v3-xsmall` (ONNX port of cross-encoder/nli-deberta-v3-xsmall, Apache-2.0 base, ~87 MB 8-bit, labels 0=contradiction 1=entailment 2=neutral) via transformers.js, WASM | does the source support or contradict the student's explanation |
+| Embeddings | `Xenova/all-MiniLM-L6-v2` (8-bit ONNX), WASM | similarity to source/concept units, closest corrective sentence, MCQ distractor choice |
+| Question writer (default) | deterministic engine: sentence scoring, key terms, cloze/MCQ construction | always works, no WebGPU needed |
+| Question writer (experimental) | WebLLM + Llama-3.2-1B-Instruct or Qwen2.5-1.5B-Instruct (4-bit), WebGPU | optional ~0.7-1 GB download; weak, see below |
 | OCR | tesseract.js | photo to text |
-| Verifier | string + embedding checks, shared by both engines | groundedness |
 
-No hosted LLM API is used (no keys; many hosted terms exclude under-18s).
+No hosted LLM API is used (no keys; many hosted terms exclude under-18s). The question *templates* are rules; the neural models do the semantic work of judging answers, which rules cannot do reliably (see benchmark).
 
 ## Measured results (honest)
-Run `npm run eval` to reproduce (`src/data/eval-results.json`, also shown in the app's *Trust* tab).
-- Bundled chapters (3, original text): **39 of 40 candidate questions passed the grounding check (97.5%)**; 1 was dropped for an ambiguous distractor. These are high by construction because the rules engine builds each question from a source sentence.
-- Negative controls (the number that matters): the verifier rejected **100%** of corrupted questions (wrong span 30/30, fabricated answer 24/24, plausible same-chapter wrong answer 24/24, off-topic stem 30/30, forged span 30/30) and accepted 30/30 clean ones. These are synthetic corruptions, a sanity test of the checker, not a hallucination rate.
-- **WebLLM is experimental.** On a WebGPU laptop (headed Chromium) both models ran and returned JSON, but quality was poor (repeated or unsupported options). The verifier dropped most of it (Qwen: 0 of 5 passed on the photosynthesis sample) and the rules engine topped up. We report this rather than hide it.
-- Grounded does not mean true: it means answerable from, and consistent with, the cited sentence.
-- Headless Chromium has no WebGPU, so automated tests cover the rules+embeddings path, the offline lexical fallback and OCR. The LLM path was checked manually (`scripts/webgpu-check.mjs`).
-- The forecast is a model-based estimate; it does not measure real learning. The "simulated history" button generates fake history (clearly labelled) so the forecast can be seen without waiting days.
+### Answer assessment: held-out benchmark (the evidence for the neural component)
+`npm run assess:heldout` reproduces it. `benchmark/heldout.json` (72 labelled student answers: 24 correct paraphrases, 24 contradictions, 24 wrong/off-topic, 12 source sentences on 4 passages that are not the sample chapters) was **frozen in git (commit b80d906, sha256 checked by the script) before any threshold was tuned**; thresholds were chosen on a separate 36-case dev set (`benchmark/dev.json`). One run, reported as is:
+
+| Checker | Contradictions wrongly accepted | Wrong/off-topic accepted | Correct paraphrases accepted | Abstained ("needs checking") |
+|---|---|---|---|---|
+| Lexical baseline (original marker, no model) | 58% (14/24, 95% CI 39-76%) | 0% (0/24, 95% CI 0-14%) | 13% (3/24, 95% CI 4-31%) | 0% (never abstains) |
+| Original marker + MiniLM similarity | 92% (22/24, 95% CI 74-98%) | 25% (6/24, 95% CI 12-45%) | 88% (21/24, 95% CI 69-96%) | 0% (never abstains) |
+| NEW: MiniLM + NLI, conservative | 0% (0/24, 95% CI 0-14%) | 0% (0/24, 95% CI 0-14%) | 75% (18/24, 95% CI 55-88%) | 14% (10/72, 95% CI 8-24%) |
+
+- Latency per answer check: median **14 ms**, p95 17 ms in Node/WASM; about 80-120 ms warm in headless Chromium; **first use downloads about 110 MB (12 s on a fast desktop connection; slower on mobile)**.
+- Abstention on correct paraphrases was 25% (6/24, 95% CI 12-45%): the checker prefers "needs checking" to a confident mistake.
+- **Caveats:** n=24 per class so confidence intervals are wide; we wrote the benchmark ourselves; the contradictions (negation, antonym, swapped roles, wrong facts) are cleaner than real student errors; each reference is a single sentence; English only. The old marker + MiniLM similarity approved 22 of 24 contradictions, which is why the previous version was not safe to trust.
+- The held-out numbers are for the NLI+MiniLM combination with a conservative rule. A learner still gets the final say when it abstains.
+
+### Question span/overlap check (not a truth check)
+`npm run eval` (`src/data/eval-results.json`, also in the *Trust* tab). On the 3 bundled chapters **39 of 40 candidate questions passed** (high by construction: the rules engine builds each question from a sentence). The verifier rejected 126/126 synthetic corruptions and accepted 30/30 clean questions, but the lexical-only verifier passes these too, so they say nothing about neural benefit.
+
+### Experimental WebLLM path
+Both models run on WebGPU (checked manually with `scripts/webgpu-check.mjs`) but mostly return malformed or unsupported questions (our last run: 0 usable candidates, the rules engine wrote all 10). The UI reports exactly how many questions came from the LLM versus rules. Headless CI has no WebGPU.
+
+### Other
+The forecast is a model-based estimate and does not measure real learning. "Load simulated history" generates fake data (clearly labelled) so the forecast can be seen without waiting days. Grounded does not mean true.
 
 ## Run locally
 ```bash
 npm install
 npm run dev        # http://localhost:5173
 npm test           # unit tests (SM-2, forecast, marking, text)
-npm run eval       # groundedness evaluation (downloads the 23 MB embedding model in Node)
+npm run eval       # span/overlap evaluation (downloads the 23 MB embedding model in Node)
+npm run assess:heldout   # answer-assessment benchmark (also downloads the 87 MB NLI model)
 npx playwright install chromium && BASE_URL=http://localhost:4173 node scripts/e2e.mjs   # after `npm run build && npm run preview`
 ```
 
 ## Architecture
-Vite + vanilla JS, static deploy (Vercel). `src/lib/`: `text.js` (sentences, key terms), `generator.js` (rules engine), `grounding.js` (verifier), `llm.js` (WebLLM), `embed.js`, `ocr.js`, `marking.js`, `sm2.js`, `forecast.js`, `store.js` (validated localStorage), `demo.js`. UI never uses `innerHTML`; imported JSON is sanitised.
+Vite + vanilla JS, static deploy (Vercel). `src/lib/`: `text.js` (sentences, key terms), `generator.js` (rules engine), `grounding.js` (span/overlap verifier), `assess.js` + `nli.js` (neural answer assessment), `llm.js` (WebLLM), `embed.js`, `ocr.js`, `marking.js`, `sm2.js`, `forecast.js`, `store.js` (validated localStorage), `demo.js`. UI never uses `innerHTML`; imported JSON is sanitised.
 
 ## Privacy
-Chapter text, photos and answers never leave the device. Only model/OCR files are downloaded (Hugging Face, jsDelivr/tesseract CDN). Progress is in localStorage; export/import/reset are in the Progress tab.
+Chapter text, photos and answers never leave the device. Only model/OCR files are downloaded (Hugging Face, jsDelivr/tesseract CDN). Imported progress files are validated and imported verification flags are discarded. Progress is in localStorage; export/import/reset are in the Progress tab.
 
 ## Limits
 English only; cloze-style questions from definitional sentences; distractors can occasionally also be defensible; chapters up to 30,000 characters.

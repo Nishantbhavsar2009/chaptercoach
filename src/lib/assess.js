@@ -3,14 +3,13 @@
 //    and retrieval of the most relevant corrective sentence in the chapter.
 //  - NLI (premise = source sentence, hypothesis = student's answer): entailment / contradiction / neutral.
 // Combined conservatively: anything not clearly supported or clearly contradicted/off-topic is "needs-check".
-import { tokenize, contentStems } from './text.js';
+import { tokenize, contentStems, hasNegation } from './text.js';
 import { cosine } from './grounding.js';
 
 // Thresholds were chosen on benchmark/dev.json ONLY (see scripts/assess-eval.mjs) — never on heldout.json.
 export const THRESH = { contradiction: 0.5, entailment: 0.8, cos: 0.55, offTopicCos: 0.3, offTopicEntail: 0.3 };
 
-const NEG = /\b(?:not|no|never|none|neither|nor|cannot|without|n't)\b|n’t/i;
-export const hasNegation = (s) => NEG.test(String(s));
+export { hasNegation };
 
 export function conceptUnits(ref) {
   return ref.split(/[,;]\s+|\s+(?:and|whereas|while|so|because|which|that|but|when)\s+/i).map((s) => s.trim()).filter((s) => tokenize(s).length >= 3);

@@ -5,7 +5,7 @@ const b = await chromium.launch({ headless: false, args: ['--enable-unsafe-webgp
 const p = await b.newPage({ viewport: { width: 1280, height: 860 } });
 p.on('console', (m) => { if (m.type() === 'error' || /raw model/.test(m.text())) console.log('console error:', m.text().slice(0, 900)); });
 await p.goto(BASE);
-await p.getByLabel(/On-device language model/).check();
+await p.getByLabel(/EXPERIMENTAL/).check();
 if (process.env.MODEL) await p.locator('select[aria-label=Model]').selectOption(process.env.MODEL);
 const t0 = Date.now();
 await p.getByRole('button', { name: /Photosynthesis/ }).click();

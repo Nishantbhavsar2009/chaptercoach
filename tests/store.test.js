@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as store from '../src/lib/store.js';
+
+const text = 'Photosynthesis is the process by which plants make food using light energy. It happens in leaves.';
+const ev = { start: 0, end: 75, text: text.slice(0, 75), sentenceIdx: 0 };
+const chapter = (qs) => ({ id: 'c1', title: 'T', text, questions: qs });
+const goodMcq = { id: 'q1', type: 'mcq', prompt: '_____ is the process', options: ['Photosynthesis', 'Respiration', 'Digestion'], answerIndex: 0, answer: 'Photosynthesis', evidence: ev, grounding: { ok: true, answerCoverage: 1, overlap: 1, cos: null } };
+
+test('malformed MCQ without options is rejected on import', () => {
+  const s = store.sanitize({ chapters: [chapter([{ id: 'x', type: 'mcq', prompt: 'p', answer: 'a', evidence: ev }, goodMcq])] }, { trustGrounding: false });
+  assert.equal(s.chapters[0].questions.length, 1);
+  assert.equal(s.chapters[0].questions[0].id, 'q1');
+});
+test('evidence that is not in the chapter text is rejected', () => {
+  const bad = { ...goodMcq, id: 'q2', evidence: { ...ev, text: 'something the chapter never says' } };
+  const oob = { ...goodMcq, id: 'q3', evidence: { ...ev, end: 9999 } };
+  const s = store.sanitize({ chapters: [chapter([bad, oob])] });
+  assert.equal(s.chapters[0].questions.length, 0);
+});
+test('imported grounding flags are not trusted, local ones are kept', () => {
+  assert.equal(store.sanitize({ chapters: [chapter([goodMcq])] }, { trustGrounding: false }).chapters[0].questions[0].grounding, undefined);
+  assert.equal(store.sanitize({ chapters: [chapter([goodMcq])] }).chapters[0].questions[0].grounding.ok, true);
+});
+test('importJSON keeps a single authoritative state object (import -> add -> delete)', () => {
+  globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
+  const held = store.load();
+  store.importJSON(JSON.stringify({ chapters: [chapter([goodMcq])] }));
+  assert.equal(held, store.load(), 'holder of load() must see imported state');
+  assert.equal(held.chapters.length, 1);
+  store.addChapter({ ...chapter([goodMcq]), id: 'new', title: 'N' });
+  assert.deepEqual(held.chapters.map((c) => c.id), ['new', 'c1']);
+  store.deleteChapter('new');
+  assert.deepEqual(held.chapters.map((c) => c.id), ['c1']);
+});

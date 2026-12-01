@@ -4,9 +4,9 @@
 //  explain : semantic assessment against the source sentence (MiniLM + NLI, see assess.js). If the NLI model is not
 //            available or the evidence is uncertain the result is 'check': the learner compares with the highlighted
 //            source and rates themselves. The app never confirms a free-text explanation on word overlap alone.
-import { normalizeAnswer, levenshtein, contentStems, tokenize } from './text.js';
+import { normalizeAnswer, levenshtein, contentStems, tokenize, hasNegation } from './text.js';
 import { cosine } from './grounding.js';
-import { assessAnswer, hasNegation, THRESH } from './assess.js';
+import { assessAnswer, THRESH } from './assess.js';
 
 /** @returns {Promise<{result:'correct'|'partial'|'wrong'|'check', score:number, note:string, assessment?:object}>} */
 export async function markAnswer(q, response, { embedder = null, nli = null } = {}) {
