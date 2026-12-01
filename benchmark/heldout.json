@@ -1,0 +1,377 @@
+{
+ "note": "FROZEN held-out benchmark. Passages are NOT in src/data/samples.js and were not used to tune thresholds (see dev.json). Labels: correct = a student answer that a teacher would accept given ONLY the reference sentence; contradiction = states something the reference contradicts (negation, reversal, wrong fact); wrong = off-topic or does not answer.",
+ "passages": [
+  {
+   "id": "water-cycle",
+   "title": "The water cycle",
+   "refs": [
+    {
+     "ref": "Evaporation is the process in which liquid water changes into water vapour when it is heated by the Sun.",
+     "answers": [
+      {
+       "text": "Water turns into a gas because the Sun's heat warms it.",
+       "label": "correct"
+      },
+      {
+       "text": "When sunlight heats liquid water it becomes vapour, and that is evaporation.",
+       "label": "correct"
+      },
+      {
+       "text": "Evaporation is not the process in which liquid water changes into water vapour when it is heated by the Sun.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Evaporation is the process in which water vapour changes into liquid water when it is cooled.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Evaporation is when rain falls from clouds onto the ground.",
+       "label": "wrong"
+      },
+      {
+       "text": "Evaporation is the movement of water through the soil to the roots of plants.",
+       "label": "wrong"
+      }
+     ]
+    },
+    {
+     "ref": "Condensation occurs when water vapour cools and changes into tiny droplets of liquid water that form clouds.",
+     "answers": [
+      {
+       "text": "Cooling makes the gas turn back into small water drops, which build up clouds.",
+       "label": "correct"
+      },
+      {
+       "text": "Clouds form because vapour that loses heat becomes minute liquid droplets.",
+       "label": "correct"
+      },
+      {
+       "text": "Condensation occurs when water vapour is heated and changes into tiny droplets of liquid water that form clouds.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Condensation occurs when liquid droplets warm up and turn into vapour that forms clouds.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Condensation is the process by which plants lose water through their leaves.",
+       "label": "wrong"
+      },
+      {
+       "text": "Condensation is the flow of a river into the sea.",
+       "label": "wrong"
+      }
+     ]
+    },
+    {
+     "ref": "Precipitation is water that falls from clouds to the ground as rain, snow or hail.",
+     "answers": [
+      {
+       "text": "Rain, snow and hail are water coming down from clouds to the earth.",
+       "label": "correct"
+      },
+      {
+       "text": "Water that drops out of clouds onto the land in the form of rain or snow is precipitation.",
+       "label": "correct"
+      },
+      {
+       "text": "Precipitation is water that rises from the ground up into clouds as rain, snow or hail.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Precipitation is not water that falls from clouds to the ground as rain, snow or hail.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Precipitation is the gas that plants release during photosynthesis.",
+       "label": "wrong"
+      },
+      {
+       "text": "Precipitation is the salt left behind when seawater dries.",
+       "label": "wrong"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "electric-current",
+   "title": "Electric current",
+   "refs": [
+    {
+     "ref": "Electric current is the rate of flow of electric charge through a conductor and it is measured in amperes.",
+     "answers": [
+      {
+       "text": "Current tells you how fast charge moves through a wire, and its unit is the ampere.",
+       "label": "correct"
+      },
+      {
+       "text": "It is how quickly electric charges travel along a conductor, measured in amps.",
+       "label": "correct"
+      },
+      {
+       "text": "Electric current is not the rate of flow of electric charge through a conductor and it is measured in amperes.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Electric current is the rate of flow of electric charge through an insulator and it is measured in volts.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Electric current is a type of magnet that attracts iron.",
+       "label": "wrong"
+      },
+      {
+       "text": "Electric current is the push that heats water in a kettle.",
+       "label": "wrong"
+      }
+     ]
+    },
+    {
+     "ref": "A conductor allows electric charge to pass through it easily, whereas an insulator does not.",
+     "answers": [
+      {
+       "text": "Charge flows readily in a conductor but is blocked by an insulator.",
+       "label": "correct"
+      },
+      {
+       "text": "Materials that let charge move easily are conductors, while insulators resist this.",
+       "label": "correct"
+      },
+      {
+       "text": "A conductor does not allow electric charge to pass through it easily, whereas an insulator does.",
+       "label": "contradiction"
+      },
+      {
+       "text": "An insulator allows electric charge to pass through it easily, whereas a conductor does not.",
+       "label": "contradiction"
+      },
+      {
+       "text": "A conductor is a switch that turns a circuit on and off.",
+       "label": "wrong"
+      },
+      {
+       "text": "A conductor is a device that stores chemical energy.",
+       "label": "wrong"
+      }
+     ]
+    },
+    {
+     "ref": "Resistance is the property of a material that opposes the flow of current, and a longer wire has a higher resistance.",
+     "answers": [
+      {
+       "text": "Resistance works against current, and making the wire longer raises it.",
+       "label": "correct"
+      },
+      {
+       "text": "A longer wire opposes the current more because resistance grows with length.",
+       "label": "correct"
+      },
+      {
+       "text": "Resistance is the property of a material that helps the flow of current, and a longer wire has a lower resistance.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Resistance opposes the flow of current, and a longer wire has a lower resistance.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Resistance is the amount of charge stored in a battery.",
+       "label": "wrong"
+      },
+      {
+       "text": "Resistance is measured by a thermometer.",
+       "label": "wrong"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cells",
+   "title": "Cell structure",
+   "refs": [
+    {
+     "ref": "The nucleus is the part of a cell that contains the genetic material and controls the activities of the cell.",
+     "answers": [
+      {
+       "text": "The control centre of the cell, which holds its genetic material, is the nucleus.",
+       "label": "correct"
+      },
+      {
+       "text": "Genetic material is kept in the nucleus, which directs what the cell does.",
+       "label": "correct"
+      },
+      {
+       "text": "The nucleus does not contain the genetic material and has no control over the activities of the cell.",
+       "label": "contradiction"
+      },
+      {
+       "text": "The nucleus is the part of a cell that releases energy and contains no genetic material.",
+       "label": "contradiction"
+      },
+      {
+       "text": "The nucleus is the outer boundary of the cell.",
+       "label": "wrong"
+      },
+      {
+       "text": "The nucleus is the watery fluid that fills the cell.",
+       "label": "wrong"
+      }
+     ]
+    },
+    {
+     "ref": "Mitochondria are the organelles that release energy from food during respiration, so they are called the powerhouse of the cell.",
+     "answers": [
+      {
+       "text": "Cells get energy out of food in their mitochondria, which is why these organelles are nicknamed powerhouses.",
+       "label": "correct"
+      },
+      {
+       "text": "In respiration the mitochondria free up energy from nutrients, making them the cell's power plants.",
+       "label": "correct"
+      },
+      {
+       "text": "Mitochondria are the organelles that store energy during photosynthesis, so they are called the waste bin of the cell.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Mitochondria are not the organelles that release energy from food during respiration.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Mitochondria make proteins from amino acids.",
+       "label": "wrong"
+      },
+      {
+       "text": "Mitochondria are the rigid layer outside plant cells.",
+       "label": "wrong"
+      }
+     ]
+    },
+    {
+     "ref": "The cell wall is a rigid outer layer found in plant cells but not in animal cells, and it gives the cell its shape.",
+     "answers": [
+      {
+       "text": "Plant cells, unlike animal cells, have a stiff outer layer that holds their shape.",
+       "label": "correct"
+      },
+      {
+       "text": "Only plants have a firm wall around the cell that maintains its form.",
+       "label": "correct"
+      },
+      {
+       "text": "The cell wall is a rigid outer layer found in animal cells but not in plant cells.",
+       "label": "contradiction"
+      },
+      {
+       "text": "The cell wall is not found in plant cells, and it does not give the cell its shape.",
+       "label": "contradiction"
+      },
+      {
+       "text": "The cell wall is the jelly-like fluid inside the cell.",
+       "label": "wrong"
+      },
+      {
+       "text": "The cell wall controls how the cell divides.",
+       "label": "wrong"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tectonics",
+   "title": "Plate tectonics",
+   "refs": [
+    {
+     "ref": "The Earth's crust is broken into large pieces called tectonic plates that move very slowly over the mantle.",
+     "answers": [
+      {
+       "text": "The outer shell of the Earth is split into big slabs, the tectonic plates, which creep slowly above the mantle.",
+       "label": "correct"
+      },
+      {
+       "text": "Tectonic plates are huge fragments of crust drifting at a slow pace on the mantle.",
+       "label": "correct"
+      },
+      {
+       "text": "The Earth's crust is a single solid piece that never moves.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Tectonic plates move very quickly over the core.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Tectonic plates are layers of the atmosphere.",
+       "label": "wrong"
+      },
+      {
+       "text": "Tectonic plates are the pieces of a computer chip.",
+       "label": "wrong"
+      }
+     ]
+    },
+    {
+     "ref": "An earthquake occurs when plates suddenly slip past each other and release stored energy as waves.",
+     "answers": [
+      {
+       "text": "When plates abruptly slide against one another, the energy they have stored is sent out as waves, causing an earthquake.",
+       "label": "correct"
+      },
+      {
+       "text": "Stored energy spreads as seismic waves once plates jerk past each other.",
+       "label": "correct"
+      },
+      {
+       "text": "An earthquake occurs when plates stay perfectly still and absorb energy from waves.",
+       "label": "contradiction"
+      },
+      {
+       "text": "An earthquake does not occur when plates suddenly slip past each other and release stored energy as waves.",
+       "label": "contradiction"
+      },
+      {
+       "text": "An earthquake is caused by heavy rain filling rivers.",
+       "label": "wrong"
+      },
+      {
+       "text": "An earthquake happens when the Moon blocks sunlight.",
+       "label": "wrong"
+      }
+     ]
+    },
+    {
+     "ref": "A volcano is an opening in the crust through which molten rock, ash and gases escape from below.",
+     "answers": [
+      {
+       "text": "Hot liquid rock, ash and gas come out through a hole in the Earth's surface called a volcano.",
+       "label": "correct"
+      },
+      {
+       "text": "Volcanoes let melted rock and gases from underneath escape through a vent in the crust.",
+       "label": "correct"
+      },
+      {
+       "text": "A volcano is a solid mountain with no opening, and nothing escapes from below.",
+       "label": "contradiction"
+      },
+      {
+       "text": "A volcano is an opening in the crust through which cold water and ice flow in from above.",
+       "label": "contradiction"
+      },
+      {
+       "text": "A volcano is a type of earthquake wave.",
+       "label": "wrong"
+      },
+      {
+       "text": "A volcano forms when a river meets the sea.",
+       "label": "wrong"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

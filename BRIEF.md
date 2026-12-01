@@ -10,7 +10,7 @@
 - **AI policy:** AI is required in the product; disclose the coding assistants too.
 - **Prizes:** 10 non-cash prizes; participation certificate, e-book, DevSwarm Pro (1 month) and Adaption credits for every qualifying submission.
 - **Registered:** 207
-- **Judging:** no published criteria. The overview stresses "actionable, measurable, practical" solutions to real community needs.
+- **Judging (now published, official overview):** Best AI Use & Ethics 25% · Social Impact 25% · Coding & Implementation 20% · User Experience & Accessibility 15% · Creativity 15%. The overview also stresses "actionable, measurable, practical" solutions. (Codex review 1 Dec: 55/100, core-AI evidence gap; see REVIEW.md.)
 - **Submit:** title and description; technologies and AI models; **public GitHub repo**; **working demo link**; video **2–5 min**; team name.
 
 ## Ideas (Need / AI-centrality / Measurability / Demo, 1–10)

@@ -1,0 +1,191 @@
+{
+ "note": "DEV set used ONLY to choose thresholds. Disjoint from heldout.json and from src/data/samples.js.",
+ "passages": [
+  {
+   "id": "sound",
+   "title": "Sound",
+   "refs": [
+    {
+     "ref": "Sound is produced by vibrating objects and it needs a material medium such as air to travel.",
+     "answers": [
+      {
+       "text": "Things that vibrate make sound, which cannot move through empty space but needs something like air.",
+       "label": "correct"
+      },
+      {
+       "text": "A sound comes from a vibration and has to pass through a medium, for example air.",
+       "label": "correct"
+      },
+      {
+       "text": "Sound is not produced by vibrating objects and it can travel through empty space.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Sound needs no medium and travels fastest in a vacuum.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Sound is a form of light that is produced by hot objects.",
+       "label": "wrong"
+      },
+      {
+       "text": "Sound is a kind of metal.",
+       "label": "wrong"
+      }
+     ]
+    },
+    {
+     "ref": "The pitch of a sound depends on its frequency, so a higher frequency gives a higher pitch.",
+     "answers": [
+      {
+       "text": "A faster vibration rate makes the note sound higher.",
+       "label": "correct"
+      },
+      {
+       "text": "Pitch goes up when the frequency goes up.",
+       "label": "correct"
+      },
+      {
+       "text": "The pitch of a sound depends on its frequency, so a higher frequency gives a lower pitch.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Pitch does not depend on frequency.",
+       "label": "contradiction"
+      },
+      {
+       "text": "The pitch of a sound is how far it travels in one second.",
+       "label": "wrong"
+      },
+      {
+       "text": "Pitch is the colour of a sound.",
+       "label": "wrong"
+      }
+     ]
+    },
+    {
+     "ref": "An echo is the sound heard again after it reflects from a hard surface such as a wall.",
+     "answers": [
+      {
+       "text": "When a sound bounces off a wall and comes back to us we hear an echo.",
+       "label": "correct"
+      },
+      {
+       "text": "Hearing your voice again after it hits a hard surface is an echo.",
+       "label": "correct"
+      },
+      {
+       "text": "An echo is the sound that is absorbed completely by a soft surface and never returns.",
+       "label": "contradiction"
+      },
+      {
+       "text": "An echo is not caused by reflection from a hard surface.",
+       "label": "contradiction"
+      },
+      {
+       "text": "An echo is a very loud sound made by thunder.",
+       "label": "wrong"
+      },
+      {
+       "text": "An echo is a musical instrument.",
+       "label": "wrong"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "digestion",
+   "title": "Digestion",
+   "refs": [
+    {
+     "ref": "Digestion is the process that breaks large food molecules into small molecules that the blood can absorb.",
+     "answers": [
+      {
+       "text": "Large pieces of food are split into tiny ones so that they can enter the blood.",
+       "label": "correct"
+      },
+      {
+       "text": "The body breaks big food molecules down to small ones the blood is able to take in.",
+       "label": "correct"
+      },
+      {
+       "text": "Digestion is the process that builds small food molecules into large molecules that the blood cannot absorb.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Digestion does not break large food molecules into small molecules.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Digestion is the process by which the lungs take in oxygen.",
+       "label": "wrong"
+      },
+      {
+       "text": "Digestion is the pumping of blood by the heart.",
+       "label": "wrong"
+      }
+     ]
+    },
+    {
+     "ref": "Most absorption of digested food takes place in the small intestine, which has villi that increase the surface area.",
+     "answers": [
+      {
+       "text": "Digested food mostly passes into the body through the small intestine, whose villi give it a bigger surface.",
+       "label": "correct"
+      },
+      {
+       "text": "The small intestine absorbs most nutrients, and its villi make the area larger.",
+       "label": "correct"
+      },
+      {
+       "text": "Most absorption of digested food takes place in the stomach, which has no villi.",
+       "label": "contradiction"
+      },
+      {
+       "text": "The villi in the small intestine decrease the surface area and absorb nothing.",
+       "label": "contradiction"
+      },
+      {
+       "text": "The small intestine stores bile before it is released.",
+       "label": "wrong"
+      },
+      {
+       "text": "Villi are the hairs that grow on the skin.",
+       "label": "wrong"
+      }
+     ]
+    },
+    {
+     "ref": "Saliva contains an enzyme that begins the digestion of starch in the mouth.",
+     "answers": [
+      {
+       "text": "An enzyme in spit starts breaking down starch while the food is still in the mouth.",
+       "label": "correct"
+      },
+      {
+       "text": "Starch digestion begins in the mouth because saliva has an enzyme for it.",
+       "label": "correct"
+      },
+      {
+       "text": "Saliva contains an enzyme that begins the digestion of protein in the stomach only.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Saliva does not contain any enzyme and does not digest starch.",
+       "label": "contradiction"
+      },
+      {
+       "text": "Saliva is the acid that kills germs in the stomach.",
+       "label": "wrong"
+      },
+      {
+       "text": "Saliva is produced by the liver to make bile.",
+       "label": "wrong"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
