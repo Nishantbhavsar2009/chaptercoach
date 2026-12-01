@@ -193,7 +193,7 @@ function viewChapter() {
         h('span', { class: 'muted small' }, 'Text is read on your device with tesseract.js. Check the text before generating — OCR can make mistakes.'))),
     h('div', { class: 'card' }, h('h2', {}, 'Engine'),
       h('label', {}, h('input', { type: 'radio', name: 'eng', checked: S.opts.engine === 'standard', onchange: () => { S.opts.engine = 'standard'; render(); } }), ' Fast & always works — sentence selection + key terms + neural embeddings (MiniLM, ~23 MB)'),
-      h('label', {}, h('input', { type: 'radio', name: 'eng', checked: S.opts.engine === 'llm', disabled: S.gpu.checked && !S.gpu.ok, onchange: () => { S.opts.engine = 'llm'; render(); } }), ' On-device language model (WebGPU, one-time download ~0.7–1 GB)'),
+      h('label', {}, h('input', { type: 'radio', name: 'eng', checked: S.opts.engine === 'llm', disabled: S.gpu.checked && !S.gpu.ok, onchange: () => { S.opts.engine = 'llm'; render(); } }), ' EXPERIMENTAL: on-device language model (WebGPU, one-time download ~0.7–1 GB). 1–1.5B models are weak: most of their questions are dropped by the verifier and the rules engine tops up.'),
       h('p', { class: 'muted small' }, gpuMsg),
       S.opts.engine === 'llm' ? h('select', { 'aria-label': 'Model', onchange: (e) => { S.opts.model = +e.target.value; } }, LLM_MODELS.map((m, i) => h('option', { value: i, selected: i === S.opts.model }, m.label))) : null,
       S.opts.engine === 'standard' ? h('label', {}, h('input', { type: 'checkbox', checked: S.opts.useEmbeddings, onchange: (e) => { S.opts.useEmbeddings = e.target.checked; } }), ' Use neural embeddings for distractors, grounding and marking (falls back to lexical matching if the download fails)') : null,
@@ -413,7 +413,7 @@ function viewTrust() {
         h('li', {}, h('b', {}, 'Privacy: '), 'your chapter text, photos and answers never leave your device — there is no server and no analytics. Only model/OCR files are downloaded. Progress is in localStorage.')),
       h('h3', {}, 'Known limits'),
       h('ul', { class: 'small' }, h('li', {}, 'The rules engine writes cloze-style questions from definitional sentences; it will not write deep reasoning questions.'), h('li', {}, 'Distractors can occasionally also be defensible answers (e.g. “salt” vs “sodium chloride”). Use “Peek at source” if unsure.'),
-        h('li', {}, 'The on-device LLM needs a WebGPU browser (recent desktop Chrome/Edge, some Android) and a ~1 GB download; small models make mistakes, which is exactly why every question is verified against its source.'), h('li', {}, 'English text only.'))));
+        h('li', {}, 'The on-device LLM path is experimental: in our test on a WebGPU laptop, Llama-3.2-1B and Qwen2.5-1.5B returned parseable JSON but their questions often had repeated or unsupported options, so the verifier dropped most of them (e.g. 0 of 5 for Qwen on the photosynthesis sample) and the rules engine filled the set. It needs a WebGPU browser (recent desktop Chrome/Edge, some Android) and a ~1 GB download; small models make mistakes, which is exactly why every question is verified against its source.'), h('li', {}, 'English text only.'))));
 }
 
 // keyboard: 1-4 choose, Enter = Good/Next

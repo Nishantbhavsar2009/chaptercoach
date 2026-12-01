@@ -28,9 +28,9 @@ export function windows(sentences, { maxSentences = 4, minWords = 8 } = {}) {
   return out.filter((w) => w.length);
 }
 
-export function buildPrompt(win, n = 2) {
+export function buildPrompt(win) {
   const body = win.map((s, i) => `[${i + 1}] ${s.text}`).join('\n');
-  return `Sentences:\n${body}\n\nWrite ${n} questions that a student can answer using only these sentences. Make one multiple-choice question (exactly 4 options) and, if n>1, one short-answer question.\nReturn JSON exactly like:\n{"questions":[{"type":"mcq","question":"...","options":["...","...","...","..."],"answer":0,"evidence":2},{"type":"short","question":"...","answer":"a short phrase copied from the sentence","evidence":1}]}\nRules: "evidence" is the number of the ONE sentence that contains the answer; "answer" for mcq is the 0-based index of the correct option; the correct option and any short answer must use words that appear in that sentence; wrong options must be plausible but NOT stated in the sentences.`;
+  return `Sentences:\n${body}\n\nWrite ONE multiple-choice question that can be answered using only these sentences. Give exactly 4 short options (a few words each, all different). Reply with JSON only, in this shape:\n{"questions":[{"type":"mcq","question":"...","options":["...","...","...","..."],"answer":0,"evidence":1}]}\n"answer" is the 0-based index of the correct option. "evidence" is the number of the sentence that contains the correct answer. The correct option must use words from that sentence; wrong options must be plausible but not stated in the sentences.`;
 }
 
 /** Tolerant JSON extraction from model text. */
@@ -99,21 +99,22 @@ export async function loadLLM(modelChoice, { onProgress } = {}) {
  */
 export async function generateWithLLM(rawText, { engine, count = 10, chapterId = 'chapter', embedder = null, onStatus = () => {}, modelLabel = 'webllm' } = {}) {
   const an = analyzePassage(rawText);
-  const wins = windows(an.sentences);
+  const wins = windows(an.sentences, { maxSentences: 3 });
   const all = [];
   let w = 0;
   for (const win of wins) {
-    if (all.length >= count + 6) break;
+    if (all.length >= count + 4) break;
     w++;
-    onStatus(`On-device model is writing questions… (${w}/${Math.min(wins.length, Math.ceil((count + 6) / 2))})`);
+    onStatus(`On-device model is writing questions… (${w}/${Math.min(wins.length, Math.ceil(count + 4))})`);
     let text = '';
     try {
       const res = await engine.chat.completions.create({
-        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: buildPrompt(win, 2) }],
-        temperature: 0.3, max_tokens: 600, response_format: { type: 'json_object' },
+        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: buildPrompt(win) }],
+        temperature: 0.2, max_tokens: 260, frequency_penalty: 0.8, presence_penalty: 0.3,
       });
       text = res.choices?.[0]?.message?.content ?? '';
-    } catch (e) { onStatus(`Model error on one chunk (${String(e?.message ?? e).slice(0, 80)}); continuing…`); continue; }
+      console.debug('[chaptercoach] raw model output:', text);
+    } catch (e) { console.error('[chaptercoach] model chunk error:', String(e?.stack ?? e).slice(0, 600)); onStatus(`Model error on one chunk (${String(e?.message ?? e).slice(0, 80)}); continuing…`); continue; }
     all.push(...toQuestions(parseModelJSON(text), win, chapterId, `webllm:${modelLabel}`));
   }
   // de-duplicate near-identical prompts
