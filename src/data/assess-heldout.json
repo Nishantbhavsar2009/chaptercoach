@@ -1,0 +1,60 @@
+{
+ "set": "heldout",
+ "n": 72,
+ "balance": {
+  "correct": 24,
+  "contradiction": 24,
+  "wrong": 24
+ },
+ "thresholds": {
+  "contradiction": 0.5,
+  "entailment": 0.8,
+  "cos": 0.55,
+  "offTopicCos": 0.3,
+  "offTopicEntail": 0.3
+ },
+ "models": {
+  "embed": "Xenova/all-MiniLM-L6-v2",
+  "nli": "Xenova/nli-deberta-v3-xsmall"
+ },
+ "runtime": "Node (onnxruntime WASM/CPU), q8",
+ "latencyMs": {
+  "median": 14,
+  "p95": 17,
+  "max": 20
+ },
+ "loadMs": {
+  "embed": 113,
+  "nli": 274
+ },
+ "systems": [
+  {
+   "system": "Lexical baseline (original marker, no model)",
+   "falseAcceptContradiction": "58% (14/24, 95% CI 39-76%)",
+   "falseAcceptWrong": "0% (0/24, 95% CI 0-14%)",
+   "paraphraseAcceptance": "13% (3/24, 95% CI 4-31%)",
+   "abstention": "0% (never abstains)",
+   "abstentionOnParaphrases": "0%",
+   "contradictionsExplicitlyFlagged": "n/a"
+  },
+  {
+   "system": "Original marker + MiniLM similarity",
+   "falseAcceptContradiction": "92% (22/24, 95% CI 74-98%)",
+   "falseAcceptWrong": "25% (6/24, 95% CI 12-45%)",
+   "paraphraseAcceptance": "88% (21/24, 95% CI 69-96%)",
+   "abstention": "0% (never abstains)",
+   "abstentionOnParaphrases": "0%",
+   "contradictionsExplicitlyFlagged": "n/a"
+  },
+  {
+   "system": "NEW: MiniLM + NLI, conservative",
+   "falseAcceptContradiction": "0% (0/24, 95% CI 0-14%)",
+   "falseAcceptWrong": "0% (0/24, 95% CI 0-14%)",
+   "paraphraseAcceptance": "75% (18/24, 95% CI 55-88%)",
+   "abstention": "14% (10/72, 95% CI 8-24%)",
+   "abstentionOnParaphrases": "25% (6/24, 95% CI 12-45%)",
+   "contradictionsExplicitlyFlagged": "100% (24/24, 95% CI 86-100%)"
+  }
+ ],
+ "generatedAt": "2026-12-01T08:41:27.665Z"
+}

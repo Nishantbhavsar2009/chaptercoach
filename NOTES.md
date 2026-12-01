@@ -5,3 +5,10 @@
 - Local preview port 4391 (4173 belongs to another agent).
 - ALL DONE: README, SUBMISSION_PACKAGE, redeployed, e2e 13/13 on live. Awaiting Codex review.
 - Decisions: samples are original CC0 text; demo history labelled SIMULATED; no secrets.
+
+## Review fix pass (REVIEW.md, 55/100) — status log
+- BRIEF.md updated with official weights.
+- NLI model verified: Xenova/nli-deberta-v3-xsmall, labels 0=contradiction 1=entailment 2=neutral, Apache-2.0 (base cross-encoder card), ~87 MB q8, ~5-20 ms/pair in Node WASM. NOTE: transformers.js text-classification pipeline IGNORES text_pair; must use AutoTokenizer(text_pair)+AutoModelForSequenceClassification (src/lib/nli.js).
+- Held-out benchmark frozen in commit b80d906 (benchmark/heldout.json, sha256 in heldout.sha256, 72 cases/4 unseen passages). Thresholds tuned ONLY on benchmark/dev.json (36 cases): entailment 0.8 (was 0.9 a priori).
+- Run: node scripts/assess-eval.mjs heldout --write  -> src/data/assess-heldout.json (single run, report whatever it says).
+- TODO list: wire assess into marking/UI ('check' result + self-rating), lazy-load NLI, lab tab (old vs new), grounding wording + negated stem rule, import fix (in-place + validation), experimental counts, tests, docs/README/SUBMISSION edits, eval regen, e2e, redeploy, push.
