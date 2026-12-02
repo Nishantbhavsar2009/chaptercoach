@@ -10,6 +10,9 @@
 
 > Built with Claude Code and Codex; the team reviewed, directed and tested all code.
 
+## Try it in 30 seconds
+Open https://chaptercoach.vercel.app and tap **▶ Start the Photosynthesis sample (instant, no download)**. Questions appear at once; answer one and its source sentence lights up. The **On-device AI status** panel shows the answer-checking models (MiniLM ~23 MB, DeBERTa NLI ~87 MB) downloading with progress, so you can keep practising while they load. Then answer an "Explain" question in your own words, or open **Answer-check lab → Run the contradiction demo**.
+
 ## What it does
 1. **Input:** pick a bundled sample chapter, paste text, or photograph a page (OCR with tesseract.js).
 2. **Generate:** MCQ, fill-in-the-blank and "explain" questions (about 4 in 10 are explanations), graded Easy/Medium/Hard. The UI always says which engine wrote them.
