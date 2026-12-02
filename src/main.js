@@ -44,6 +44,7 @@ const S = {
   opts: { count: 10, engine: 'standard', model: 0, useEmbeddings: true },
   gpu: { checked: false, ok: false, reason: '' },
   embedder: null, embedderState: 'idle', nli: null, nliState: 'idle',
+  models: { embedding: null, nli: null }, // latest download progress per model, for the visible "On-device AI" panel
   busy: false, status: '', progress: null,
   session: null, flash: '',
   lastStats: null,
@@ -67,34 +68,39 @@ function paintStatus(el) {
 }
 
 // ---------- engine plumbing ----------
-async function ensureEmbedder(signal) {
+async function ensureEmbedder(signal, { quiet = false } = {}) {
   if (S.embedder) return S.embedder;
   if (!S.embedderPromise) {
     S.embedderState = 'loading';
-    setStatus('Loading embeddings (~23 MB on first use)…');
-    render();
+    if (quiet) paintModels(); else { setStatus('Loading embeddings (~23 MB on first use)…'); render(); }
     S.embedderPromise = loadEmbedder({ onProgress: modelProgress('embedding') })
       .then((e) => { S.embedder = e; S.embedderState = 'ready'; return e; })
       .catch(() => { S.embedderState = 'failed'; return null; })
-      .finally(() => { S.embedderPromise = null; });
+      .finally(() => { S.embedderPromise = null; paintModels(); });
   }
   return withTimeout(S.embedderPromise, 120000, 'Loading embeddings', signal);
 }
 
 const modelProgress = (label) => (p) => {
+  if (p.status === 'progress' && p.total) {
+    const key = label === 'embedding' ? 'embedding' : 'nli';
+    const prev = S.models[key];
+    // The weights file is the big one; keep showing whichever file is largest so the bar does not jump backwards.
+    if (!prev || p.total >= prev.total || p.file === prev.file) { S.models[key] = { file: p.file, loaded: p.loaded, total: p.total }; paintModels(); }
+  }
   if ((S.busy && !S.generationController?.signal.aborted || S.session?.checking && !S.session.checkController?.signal.aborted || S.lab?.busy && !S.lab.controller?.signal.aborted) && p.status === 'progress' && p.total) {
     setStatus(`Downloading ${label} model (${Math.round(p.loaded / 1e6)} / ${Math.round(p.total / 1e6)} MB)…`, p.loaded / p.total);
   }
 };
-async function ensureNLI(signal) {
+async function ensureNLI(signal, { quiet = false } = {}) {
   if (S.nli) return S.nli;
   if (!S.nliPromise) {
     S.nliState = 'loading';
-    setStatus('Loading answer checking (~87 MB on first use; ~110 MB with embeddings)…');
+    if (quiet) paintModels(); else setStatus('Loading answer checking (~87 MB on first use; ~110 MB with embeddings)…');
     S.nliPromise = loadNLI({ onProgress: modelProgress('answer-checking') })
       .then((n) => { S.nli = n; S.nliState = 'ready'; return n; })
       .catch(() => { S.nliState = 'failed'; return null; })
-      .finally(() => { S.nliPromise = null; });
+      .finally(() => { S.nliPromise = null; paintModels(); });
   }
   return withTimeout(S.nliPromise, 180000, 'Loading answer checking', signal);
 }
@@ -105,9 +111,52 @@ async function ensureAssessors(signal) {
   setStatus('');
   return { embedder, nli, signal };
 }
+/** Start downloading MiniLM + NLI in the background while the learner practises (no status takeover). */
+function preloadAssessors() {
+  if (S.embedder && S.nli) return;
+  ensureEmbedder(undefined, { quiet: true }).catch(() => {});
+  ensureNLI(undefined, { quiet: true }).catch(() => {});
+}
+/** Auto-preload only on connections that look unmetered; phones on mobile data / Save-Data get a button instead. */
+function connectionLooksUnmetered() {
+  const c = typeof navigator !== 'undefined' ? navigator.connection : null;
+  if (!c) return false;
+  if (c.saveData) return false;
+  if (c.type) return c.type === 'wifi' || c.type === 'ethernet';
+  return c.effectiveType === '4g' && !(typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches);
+}
+const mb = (x) => Math.round(x / 1e6);
+function modelRow(name, size, role, state, prog) {
+  const ready = state === 'ready', failed = state === 'failed', loading = state === 'loading';
+  const pctDone = loading && prog?.total ? prog.loaded / prog.total : null;
+  return h('li', {},
+    h('span', { class: `chip ${ready ? 'ok' : failed ? 'bad' : loading ? 'warn' : ''}` }, ready ? 'ready' : failed ? 'unavailable' : loading ? (pctDone != null ? `downloading ${Math.round(pctDone * 100)}%` : 'loading…') : 'not loaded'),
+    h('b', {}, name), ` (${size}) — ${role}`,
+    pctDone != null ? h('div', { class: 'bar', role: 'progressbar', 'aria-label': `${name} download`, 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(pctDone * 100)) }, h('i', { style: `width:${Math.round(pctDone * 100)}%` })) : null,
+    loading && prog?.total ? h('span', { class: 'small muted' }, ` ${mb(prog.loaded)} / ${mb(prog.total)} MB`) : null);
+}
+function modelsPanel() {
+  const allReady = S.embedder && S.nli;
+  const anyLoading = S.embedderState === 'loading' || S.nliState === 'loading';
+  return h('div', { class: 'card models', id: 'models-panel', 'aria-live': 'polite' },
+    h('h2', {}, 'On-device AI status'),
+    h('ul', { class: 'modellist' },
+      h('li', {}, h('span', { class: 'chip ok' }, 'ready'), h('b', {}, 'Question writer + source verifier'), ' (built in, 0 MB) — picks fact sentences, writes questions, keeps only those whose answer is in a real source sentence'),
+      modelRow('MiniLM embeddings', '~23 MB', 'finds the closest source sentence to what you wrote and picks plausible wrong options', S.embedderState, S.models.embedding),
+      modelRow('DeBERTa NLI answer checker', '~87 MB', 'reads the source sentence and your explanation and decides: supported, contradicts, or “needs checking”', S.nliState, S.models.nli)),
+    allReady ? h('p', { class: 'small muted' }, 'All models are on this device. Nothing you type is uploaded.')
+      : anyLoading ? h('p', { class: 'small muted' }, 'Downloading in the background — keep practising. Multiple-choice and fill-in questions work right now; written explanations use the checker once it is ready (cached by your browser after the first time).')
+      : h('div', { class: 'row' }, h('button', { onclick: () => { preloadAssessors(); } }, (S.embedderState === 'failed' || S.nliState === 'failed') ? 'Retry loading the answer checker' : 'Load the AI answer checker now (~110 MB, once)'),
+        h('span', { class: 'small muted' }, 'Otherwise it loads when you first write an explanation. On mobile data you may prefer Wi-Fi.')));
+}
+let paintQueued = false;
+function paintModels() {
+  if (paintQueued) return; paintQueued = true;
+  setTimeout(() => { paintQueued = false; const el = document.getElementById('models-panel'); if (!el?.parentNode) return; const fresh = modelsPanel(); if (el.replaceWith) el.replaceWith(fresh); else el.parentNode.replaceChildren(...el.parentNode.children.map((c) => (c === el ? fresh : c))); }, 50);
+}
 const markingMode = () => (S.nli && S.embedder ? 'neural: MiniLM + NLI (on-device)' : S.nli ? 'NLI only; reduced assistance (embeddings unavailable)' : S.nliState === 'failed' ? 'self-check only (answer-checking model unavailable)' : S.nliState === 'loading' ? 'loading the answer-checking models…' : 'will load on first free-text answer (~110 MB; reuse depends on browser cache)');
 
-async function runGeneration({ title, text, sample = null }) {
+async function runGeneration({ title, text, sample = null, quick = false }) {
   if (S.busy) return;
   const clean = normalizePassage(text);
   if (clean.length < 200) { setStatus('Please give me at least a paragraph (200+ characters) to work with.'); return; }
@@ -115,13 +164,13 @@ async function runGeneration({ title, text, sample = null }) {
   S.busy = true; S.generationController = new AbortController(); render();
   try {
     let embedder = null;
-    if (S.opts.useEmbeddings || S.opts.engine === 'llm') {
+    if (!quick && (S.opts.useEmbeddings || S.opts.engine === 'llm')) {
       try { embedder = await ensureEmbedder(S.generationController.signal); }
       catch { setStatus('Continuing with reduced assistance: lexical generation; explanations remain self-checked without models.'); }
     }
     const id = sample ? sample.id : 'c' + hashString(clean).toString(36);
     let result = null, notice = '', llmRes = null, rulesRes = null;
-    if (S.opts.engine === 'llm') {
+    if (!quick && S.opts.engine === 'llm') {
       try {
         setStatus('Loading the on-device language model (first time downloads ~0.7–1 GB, then it is cached)…', 0);
         const model = LLM_MODELS[S.opts.model];
@@ -150,8 +199,10 @@ async function runGeneration({ title, text, sample = null }) {
     S.flash = llmRes
       ? `${notice}${st.shown} questions: ${st.llm.shown} written by the on-device LLM (${st.llm.accepted} of its ${st.llm.candidates} candidates passed the span/overlap checks), ${st.rules?.shown ?? 0} by the rules engine · engine: ${engineLabel(result.engine)}`
       : `${notice}${st.shown} questions · ${st.grounded}/${st.candidates} candidates passed the span/overlap checks${st.dropped ? ` (${st.dropped} dropped)` : ''} · engine: ${engineLabel(result.engine)}`;
+    if (quick) S.flash = `Instant start: ${st.shown} questions written on your device in a moment, no download (rules + lexical matching). Every one is tied to a highlighted source sentence. The neural answer checker for written explanations is shown below.`;
     S.status = ''; S.progress = null;
     startSession(id);
+    if (quick && connectionLooksUnmetered()) preloadAssessors();
     S.tab = 'practice';
   } catch (e) {
     setStatus('Something went wrong: ' + String(e?.message ?? e).slice(0, 160));
@@ -216,7 +267,7 @@ function commit(rating) {
 function render() {
   const active = document.activeElement?.id;
   const keepScroll = window.scrollY;
-  $app.replaceChildren(h('div', { class: 'wrap' }, header(), tabs(), S.tab === 'chapter' ? viewChapter() : S.tab === 'practice' ? viewPractice() : S.tab === 'progress' ? viewProgress() : S.tab === 'lab' ? viewLab() : viewTrust(), footer()));
+  $app.replaceChildren(h('div', { class: 'wrap' }, header(), tabs(), h('main', { id: 'panel', role: 'tabpanel', 'aria-labelledby': `tab-${S.tab}` }, S.tab === 'chapter' ? viewChapter() : S.tab === 'practice' ? viewPractice() : S.tab === 'progress' ? viewProgress() : S.tab === 'lab' ? viewLab() : viewTrust()), footer()));
   if (active && document.getElementById(active)) document.getElementById(active).focus({ preventScroll: true });
   window.scrollTo(0, keepScroll);
   if (S.tab === 'practice') scrollSource();
@@ -224,15 +275,19 @@ function render() {
 
 function header() {
   return h('header', { class: 'top' },
-    h('div', { class: 'logo' }, h('i', {}, '✓'), 'ChapterCoach'),
+    h('h1', { class: 'logo' }, h('i', { 'aria-hidden': 'true' }, '✓'), 'ChapterCoach'),
     h('div', { class: 'tag' }, 'Turn English factual textbook sections into source-linked practice, then let spaced repetition decide what to revise. Runs on your device: no account, no API key.'));
 }
 function dueCount() { const t = store.now(); return data.chapters.reduce((n, c) => n + c.questions.filter((q) => isDue(data.cards[q.id], t) && !isNew(data.cards[q.id])).length, 0); }
 function tabs() {
   const defs = [['chapter', '1 · Chapter'], ['practice', '2 · Practice'], ['progress', '3 · Progress & forecast'], ['lab', 'Answer-check lab'], ['trust', 'Trust & method']];
   const due = dueCount();
-  return h('nav', { class: 'tabs', role: 'tablist' }, defs.map(([k, label]) => h('button', {
-    role: 'tab', 'aria-selected': S.tab === k ? 'true' : 'false', onclick: () => { S.tab = k; if (k === 'practice' && (!S.session || S.session.i >= S.session.queue.length) && activeChapter()) startSession(data.activeChapter); render(); },
+  const go = (k) => { S.tab = k; if (k === 'practice' && (!S.session || S.session.i >= S.session.queue.length) && activeChapter()) startSession(data.activeChapter); render(); document.getElementById(`tab-${k}`)?.focus(); };
+  return h('nav', { class: 'tabs', role: 'tablist', 'aria-label': 'Sections', onkeydown: (e) => {
+    const i = defs.findIndex(([k]) => k === S.tab); const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (step && e.target?.getAttribute?.('role') === 'tab') { e.preventDefault(); go(defs[(i + step + defs.length) % defs.length][0]); }
+  } }, defs.map(([k, label]) => h('button', {
+    role: 'tab', id: `tab-${k}`, 'aria-controls': 'panel', tabindex: S.tab === k ? '0' : '-1', 'aria-selected': S.tab === k ? 'true' : 'false', onclick: () => { S.tab = k; if (k === 'practice' && (!S.session || S.session.i >= S.session.queue.length) && activeChapter()) startSession(data.activeChapter); render(); },
   }, label, k === 'progress' && due ? h('span', { class: 'badge', title: 'cards due for review' }, due) : null)));
 }
 function footer() {
@@ -244,7 +299,21 @@ function viewChapter() {
   const gpuMsg = !S.gpu.checked ? 'Checking WebGPU…' : S.gpu.ok ? 'WebGPU detected — the on-device LLM can run on this device.' : `On-device LLM unavailable: ${S.gpu.reason} Use the default rules engine with optional embeddings.`;
   const fileInput = h('input', { type: 'file', accept: 'image/*', id: 'photo', class: 'sr', onchange: onPhoto });
   const ta = h('textarea', { id: 'text', placeholder: 'Paste a textbook section here (200–30,000 characters), or pick a sample above, or photograph a page.', oninput: (e) => { S.draft.text = e.target.value; } }, S.draft.text);
+  const quickSample = SAMPLES[0];
   return h('div', {},
+    h('section', { class: 'card hero', 'aria-labelledby': 'hero-h' },
+      h('h2', { id: 'hero-h' }, 'See it work in 10 seconds'),
+      h('p', {}, 'One tap turns a sample biology section into practice questions. Answer one and the exact textbook sentence it came from lights up, so you can check the app instead of trusting it.'),
+      h('button', { class: 'primary big', id: 'quickstart', disabled: S.busy, onclick: () => { S.draft = { title: quickSample.title, text: quickSample.text }; runGeneration({ title: quickSample.title, text: quickSample.text, sample: quickSample, quick: true }); } }, '▶ Start the Photosynthesis sample (instant, no download)'),
+      h('p', { class: 'small muted' }, 'Then write an explanation in your own words: a small AI model on your phone or laptop checks whether the source supports it.')),
+    h('section', { class: 'card', 'aria-labelledby': 'how-h' }, h('h2', { id: 'how-h' }, 'How the AI works (all on your device)'),
+      h('ol', { class: 'steps' },
+        h('li', {}, h('b', {}, 'Writes questions from your chapter. '), 'It picks fact sentences and turns them into multiple-choice, fill-in and “explain” questions. A verifier drops any question whose answer is not in a real sentence of your text.'),
+        h('li', {}, h('b', {}, 'Shows its source. '), 'Every question is linked to the sentence it came from, highlighted after you answer.'),
+        h('li', {}, h('b', {}, 'Checks your explanation. '), 'A natural-language-inference model (DeBERTa, ~87 MB, runs in the browser) reads the source and your answer and decides: supported, contradicts the source, or not sure.'),
+        h('li', {}, h('b', {}, 'Says “needs checking” when unsure. '), 'Instead of guessing a mark, it shows you the source and asks you to rate yourself. A wrong “correct!” teaches a wrong fact; an honest “not sure” does not.'),
+        h('li', {}, h('b', {}, 'Plans your revision. '), 'Spaced repetition (SM-2) brings back what you got wrong sooner.')),
+      h('p', { class: 'small muted' }, 'No account, no API key, no server: your text and answers never leave your device. Measured limits are on the Trust & method tab.')),
     h('div', { class: 'card' }, h('h2', {}, 'Try the on-device answer check'),
       h('p', { class: 'muted small' }, 'A student writes “Photosynthesis is NOT the process by which green plants make their own food using light energy.” The old word-overlap marker approves it. Watch an on-device NLI model catch it (first use downloads ~110 MB).'),
       h('p', { class: 'muted small' }, 'Cold startup depends on your connection and device; 30 seconds is a demo target, not a measured guarantee. You can stop waiting and retry.'),
@@ -333,6 +402,7 @@ function viewPractice() {
       se.checking ? [h('div', { class: 'status', role: 'status', id: 'status' }, 'Checking your answer against the source with on-device models…'), h('button', { onclick: () => se.checkController?.abort() }, 'Cancel check / self-check')] : null,
       answerArea(q, ans),
       ans ? feedback(q, ans) : h('div', { class: 'row' }, h('button', { onclick: () => { se.peeked = true; render(); }, disabled: se.peeked, title: 'Showing the source counts as a hint: this card is scheduled sooner' }, se.peeked ? 'Source shown (counts as a hint)' : '👁 Peek at source (hint)'))));
+  left.append(modelsPanel());
   return h('div', { class: 'grid2' }, left, chapterPane(ch, q, reveal));
 }
 function promptNodes(q) {
@@ -356,6 +426,7 @@ function feedback(q, ans) {
   const g = q.grounding, as = ans.assessment;
   return h('div', {},
     h('div', { class: `fb ${ans.result === 'check' ? 'partial' : ans.result}`, role: 'status' }, label, ans.note ? h('span', { class: 'n' }, ans.note) : null),
+    ans.result === 'check' ? h('details', { class: 'small' }, h('summary', {}, 'Why “needs checking”?'), h('p', {}, 'The on-device checker was not confident enough (or could not run), so it abstains instead of guessing. Read the highlighted source sentence, compare it with what you wrote, and rate yourself honestly. Your rating, not the model, sets when this card comes back.')) : null,
     q.type === 'explain' && ans.result === 'check' ? h('button', { onclick: () => { const response = ans.response; S.session.answered = null; submitAnswer(response); } }, 'Retry neural check') : null,
     h('h3', {}, 'Source sentence'), h('blockquote', { class: 'src' }, q.evidence.text),
     as && ans.retrieved && ans.retrieved.sentence.idx !== q.evidence.sentenceIdx ? [h('h3', {}, 'Closest passage to what you wrote'), h('blockquote', { class: 'src' }, ans.retrieved.sentence.text)] : null,

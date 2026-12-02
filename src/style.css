@@ -70,3 +70,19 @@ footer { color: var(--muted); font-size: .82rem; padding: 18px 0 40px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 button.linklike { border: 0; background: none; color: var(--accent); padding: 0; font-weight: 600; text-decoration: underline; }
+
+/* 2 Dec polish: hero, steps, model status, touch targets, mobile */
+h1.logo { margin: 0; }
+.hero { border: 2px solid var(--accent); }
+.hero h2 { font-size: 1.3rem; }
+button.big { font-size: 1.05rem; padding: 14px 18px; width: 100%; max-width: 520px; }
+.steps { padding-left: 1.2em; margin: 6px 0; } .steps li { margin: 6px 0; }
+.modellist { list-style: none; padding: 0; margin: 6px 0; } .modellist li { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+button, .btn, .opt { min-height: 44px; }
+@media (max-width: 860px) {
+  .sticky { position: static; }
+  .chapter-text { max-height: 45vh; }
+  .wrap { padding: 10px; }
+  .card { padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .chapter-text { scroll-behavior: auto; } .bar > i { transition: none; } }
