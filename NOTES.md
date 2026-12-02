@@ -28,3 +28,6 @@ Plan: #1 question-conditioned completeness gate (focus must be addressed else ne
 - Final npm test: 76/76; production build passed. Real cached-model checks and frozen hashes passed; no frozen sets or historical outputs edited. Separate new diagnostic sets/results are developer-authored regression evidence only.
 - Chromium launch blocked by macOS permission; 24 actual-entrypoint Node UI integration tests pass but do not establish native browser/phone behavior. New opt-in workflow-e2e script remains to run outside sandbox.
 - No commit, push or deploy. Previous DONE/deployed/e2e notes above describe historical builds, not this follow-up. Still owner: student trial, independent labels, physical-device cold/cached journey, final live verification, real photo/video, eligibility and submission.
+
+## 2 Dec judge-panel pass (committed, pushed, deployed)
+- Instant sample (quick: true -> rules+lexical, no download), On-device AI status panel (#models-panel, paintModels), preloadAssessors (auto only if connectionLooksUnmetered). See IMPROVEMENTS_2DEC.md. Tests 77/77, e2e 21/21 live, workflow-e2e 11/11 local.
