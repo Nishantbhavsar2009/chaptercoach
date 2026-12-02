@@ -8,12 +8,13 @@ import { newCard, review, isDue, isNew, qualityFrom, DAY, dayIndex } from './lib
 import { fitK, forecast, recall } from './lib/forecast.js';
 import * as store from './lib/store.js';
 import { loadEmbedder, EMBED_MODEL } from './lib/embed.js';
-import { LLM_MODELS, webgpuAvailable, loadLLM, generateWithLLM } from './lib/llm.js';
+import { LLM_MODELS, webgpuAvailable, loadLLM, generateWithLLM, combineStats } from './lib/llm.js';
 import { ocrImage } from './lib/ocr.js';
 import { simulateHistory } from './lib/demo.js';
 import { hashString, normalizePassage, splitSentences } from './lib/text.js';
 import EVAL from './data/eval-results.json';
 import ASSESS from './data/assess-heldout.json';
+import CHALLENGE from './data/challenge-results.json';
 
 // ---------- tiny DOM helper (never uses innerHTML: all text is set via textContent) ----------
 function h(tag, attrs = {}, ...kids) {
@@ -97,36 +98,36 @@ async function runGeneration({ title, text, sample = null }) {
   try {
     const embedder = S.opts.useEmbeddings || S.opts.engine === 'llm' ? await ensureEmbedder() : null;
     const id = sample ? sample.id : 'c' + hashString(clean).toString(36);
-    let result = null, notice = '', llmStats = null;
+    let result = null, notice = '', llmRes = null, rulesRes = null;
     if (S.opts.engine === 'llm') {
       try {
         setStatus('Loading the on-device language model (first time downloads ~0.7–1 GB, then it is cached)…', 0);
         const model = LLM_MODELS[S.opts.model];
         const engine = await loadLLM(model, { onProgress: (p) => setStatus(`Model: ${p.text?.slice(0, 90) ?? 'loading'}`, p.progress ?? null) });
-        result = await generateWithLLM(clean, { engine, count: S.opts.count, chapterId: id, embedder, onStatus: setStatus, modelLabel: model.id.split('-MLC')[0] });
-        llmStats = { candidates: result.stats.candidates, accepted: result.stats.grounded, shown: result.questions.length };
-        if (result.questions.length < S.opts.count) {
-          const top = await generateQuestions(clean, { count: S.opts.count, embedder, chapterId: id, onStatus: setStatus });
-          const used = new Set(result.questions.map((q) => q.evidence.sentenceIdx));
-          const extra = top.questions.filter((q) => !used.has(q.evidence.sentenceIdx)).slice(0, S.opts.count - result.questions.length);
-          if (extra.length) { result.questions = [...result.questions, ...extra].sort((a, b) => a.evidence.start - b.evidence.start); result.engine = llmStats.shown ? result.engine + ' + rules top-up' : top.engine; if (!llmStats.shown) notice = 'The on-device model produced no question that passed the checks, so the rules engine wrote the whole set. '; }
-          result.stats.shown = result.questions.length;
-          result.stats.rulesTopUp = extra.length;
+        llmRes = await generateWithLLM(clean, { engine, count: S.opts.count, chapterId: id, embedder, onStatus: setStatus, modelLabel: model.id.split('-MLC')[0] });
+        result = llmRes;
+        if (llmRes.questions.length < S.opts.count) {
+          rulesRes = await generateQuestions(clean, { count: S.opts.count, embedder, chapterId: id, onStatus: setStatus });
+          const used = new Set(llmRes.questions.map((q) => q.evidence.sentenceIdx));
+          const extra = rulesRes.questions.filter((q) => !used.has(q.evidence.sentenceIdx)).slice(0, S.opts.count - llmRes.questions.length);
+          result = { ...llmRes, questions: [...llmRes.questions, ...extra].sort((x, y) => x.evidence.start - y.evidence.start), engine: llmRes.questions.length ? `${llmRes.engine} + rules top-up` : rulesRes.engine };
+          if (!llmRes.questions.length) notice = 'The on-device model produced no question that passed the checks, so the rules engine wrote the whole set. ';
         }
       } catch (e) {
         notice = `On-device LLM unavailable (${String(e?.message ?? e).slice(0, 120)}). Used the rules engine instead. `;
-        result = null;
+        result = null; llmRes = null;
       }
     }
-    if (!result) result = await generateQuestions(clean, { count: S.opts.count, embedder, chapterId: id, onStatus: setStatus });
+    if (!result) { rulesRes = await generateQuestions(clean, { count: S.opts.count, embedder, chapterId: id, onStatus: setStatus }); result = rulesRes; }
+    result.stats = combineStats(llmRes, rulesRes, result.questions);
     if (!result.questions.length) { setStatus('I could not find enough factual sentences to build verified questions. Try a longer or more explanatory passage.'); return; }
-    const chapter = { id, title: title || sample?.title || 'Pasted chapter', text: result.analysis.text, createdAt: Date.now(), engine: result.engine, questions: result.questions, stats: { ...result.stats, dropReasons: undefined }, sample: !!sample };
+    const chapter = { id, title: title || sample?.title || 'Pasted chapter', text: result.analysis.text, createdAt: Date.now(), engine: result.engine, questions: result.questions, stats: { candidates: result.stats.candidates, grounded: result.stats.grounded, dropped: result.stats.dropped, shown: result.stats.shown }, sample: !!sample };
     store.addChapter(chapter);
     S.lastStats = result.stats;
-    S.flash = llmStats
-      ? `${notice}${result.stats.shown} questions: ${llmStats.shown} written by the on-device LLM (it produced ${llmStats.candidates} candidates, ${llmStats.accepted} passed the span/overlap checks), ${result.stats.rulesTopUp ?? 0} by the rules engine · engine: ${engineLabel(result.engine)}`
-      : `${notice}${result.stats.shown} questions · ${result.stats.grounded}/${result.stats.candidates} candidates passed the span/overlap checks${result.stats.dropped ? ` (${result.stats.dropped} dropped)` : ''} · engine: ${engineLabel(result.engine)}`;
-    if (llmStats) result.stats = { ...result.stats, llm: llmStats };
+    const st = result.stats;
+    S.flash = llmRes
+      ? `${notice}${st.shown} questions: ${st.llm.shown} written by the on-device LLM (${st.llm.accepted} of its ${st.llm.candidates} candidates passed the span/overlap checks), ${st.rules?.shown ?? 0} by the rules engine · engine: ${engineLabel(result.engine)}`
+      : `${notice}${st.shown} questions · ${st.grounded}/${st.candidates} candidates passed the span/overlap checks${st.dropped ? ` (${st.dropped} dropped)` : ''} · engine: ${engineLabel(result.engine)}`;
     S.status = ''; S.progress = null;
     startSession(id);
     S.tab = 'practice';
@@ -153,15 +154,20 @@ async function submitAnswer(response) {
   const se = S.session; if (!se || se.answered || se.checking) return;
   const ch = chapterById(se.chapterId); const q = ch.questions.find((x) => x.id === se.queue[se.i]);
   let ctx = { embedder: S.embedder, nli: S.nli };
-  if (q.type === 'explain' && String(response ?? '').trim()) {
-    se.checking = true; render();
-    ctx = await ensureAssessors();
-    se.checking = false;
-  }
-  const m = await markAnswer(q, response, ctx);
-  if (q.type === 'explain' && m.result !== 'correct') {
-    try { m.retrieved = await retrieveSource(String(response), splitSentences(ch.text), ctx.embedder); } catch { /* optional */ }
-  }
+  let m;
+  try {
+    if (q.type === 'explain' && String(response ?? '').trim()) {
+      se.checking = true; render();
+      ctx = await ensureAssessors();
+    }
+    m = await markAnswer(q, response, ctx);
+    if (q.type === 'explain' && m.result !== 'correct') {
+      try { m.retrieved = await retrieveSource(String(response), splitSentences(ch.text), ctx.embedder); } catch { /* optional */ }
+    }
+  } catch (e) {
+    // Any failure in the models: never score; hand the decision to the learner.
+    m = { result: 'check', score: 0.5, note: `The answer check failed to run (${String(e?.message ?? e).slice(0, 80)}). Compare with the source and rate yourself.` };
+  } finally { se.checking = false; }
   se.answered = { ...m, response };
   render();
 }
@@ -173,7 +179,9 @@ function commit(rating) {
   const before = data.cards[q.id] ?? newCard(q.id);
   const after = review(before, quality, t);
   data.cards[q.id] = after; store.save();
-  se.results.push({ id: q.id, result: se.answered.result, interval: after.interval, peeked: se.peeked });
+  const verdict = se.answered.result;
+  const outcome = verdict === 'check' ? (rating === 'yes' ? 'correct' : rating === 'partly' ? 'partial' : 'wrong') : verdict;
+  se.results.push({ id: q.id, result: outcome, verdict, selfRated: verdict === 'check', interval: after.interval, peeked: se.peeked });
   se.i += 1; se.answered = null; se.peeked = false; se.input = '';
   render(); document.getElementById('qtop')?.focus();
 }
@@ -211,6 +219,9 @@ function viewChapter() {
   const fileInput = h('input', { type: 'file', accept: 'image/*', id: 'photo', class: 'sr', onchange: onPhoto });
   const ta = h('textarea', { id: 'text', placeholder: 'Paste a textbook section here (200–30,000 characters), or pick a sample above, or photograph a page.', oninput: (e) => { S.draft.text = e.target.value; } }, S.draft.text);
   return h('div', {},
+    h('div', { class: 'card' }, h('h2', {}, 'See the AI in 30 seconds'),
+      h('p', { class: 'muted small' }, 'A student writes “Photosynthesis is NOT the process by which green plants make their own food using light energy.” The old word-overlap marker approves it. Watch an on-device NLI model catch it (first use downloads ~110 MB).'),
+      h('button', { class: 'primary', onclick: () => { S.tab = 'lab'; S.lab.i = 0; S.lab.text = LAB[0].cases[1][1]; render(); runLab(); } }, 'Run the contradiction demo')),
     h('div', { class: 'card' }, h('h2', {}, 'Try a sample chapter (one click)'),
       h('p', { class: 'muted small' }, 'Original explanatory texts written for this project — not copied from any textbook.'),
       h('div', { class: 'samples' }, SAMPLES.map((s) => h('button', { class: 'sample', disabled: S.busy, onclick: () => { S.draft = { title: s.title, text: s.text }; runGeneration({ title: s.title, text: s.text, sample: s }); } }, h('b', {}, s.title), h('span', {}, `${s.text.split(/\s+/).length} words`))))),
@@ -288,7 +299,7 @@ function viewPractice() {
         h('span', { class: 'chip' }, { mcq: 'Multiple choice', fill: 'Fill the blank', explain: 'Explain', short: 'Short answer' }[q.type]),
         h('span', { class: 'chip' }, ['', 'Easy', 'Medium', 'Hard'][q.difficulty]),
         h('span', { class: 'chip', title: 'Which engine wrote this question' }, q.engine === 'rules+embeddings' ? 'rules + MiniLM' : q.engine === 'rules+lexical' ? 'rules + lexical' : q.engine?.replace('webllm:', 'LLM ')),
-        h('span', { class: 'chip ok', title: 'The span/overlap check found the answer in the cited source sentence. It does not verify that the wording is true.' }, 'source located ✓')),
+        q.grounding?.ok ? h('span', { class: 'chip ok', title: 'The span/overlap check found the answer in the cited source sentence. It does not verify that the wording is true.' }, 'source located ✓') : h('span', { class: 'chip warn', title: 'Imported question: the quoted span exists in the chapter, but the answer/overlap check has not been re-run.' }, 'imported source span (not re-checked)')),
       h('div', { class: 'prompt' }, promptNodes(q)),
       q.type === 'explain' ? h('p', { class: 'muted small' }, `Explanation checking: ${markingMode()}.`) : null,
       se.checking ? h('div', { class: 'status', role: 'status', id: 'status' }, 'Checking your answer against the source with on-device models…') : null,
@@ -308,8 +319,8 @@ function answerArea(q, ans) {
     }, h('kbd', {}, i + 1), o)));
   }
   const input = q.type === 'fill' ? h('input', { type: 'text', id: 'resp', autocomplete: 'off', value: se.input, 'aria-label': 'Your answer', disabled: !!ans, oninput: (e) => { se.input = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter' && !ans) submitAnswer(se.input); } })
-    : h('textarea', { id: 'resp', 'aria-label': 'Your answer', style: 'min-height:90px', disabled: !!ans, oninput: (e) => { se.input = e.target.value; } }, se.input);
-  return h('div', {}, input, q.hint ? h('p', { class: 'muted small' }, `Hint: ${q.hint}`) : null, ans ? null : h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'primary', onclick: () => submitAnswer(se.input) }, 'Check answer')));
+    : h('textarea', { id: 'resp', 'aria-label': 'Your answer (up to 600 characters)', maxlength: 600, style: 'min-height:90px', disabled: !!ans, oninput: (e) => { se.input = e.target.value; } }, se.input);
+  return h('div', {}, input, q.type === 'explain' ? h('p', { class: 'muted small' }, 'One or two sentences (up to 600 characters). Checked on your device against the source sentence.') : null, q.hint ? h('p', { class: 'muted small' }, `Hint: ${q.hint}`) : null, ans ? null : h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'primary', onclick: () => submitAnswer(se.input) }, 'Check answer')));
 }
 function feedback(q, ans) {
   const label = { correct: 'Correct ✓', partial: 'Partly right', wrong: 'Not quite', check: 'Needs checking' }[ans.result];
@@ -321,6 +332,7 @@ function feedback(q, ans) {
     as ? h('p', { class: 'muted small' }, `Answer check (${as.mode}, ${as.ms} ms): ${as.nli ? `entailment ${as.nli.entailment.toFixed(2)} · contradiction ${as.nli.contradiction.toFixed(2)} · neutral ${as.nli.neutral.toFixed(2)}` : 'no NLI model'}${as.cos != null ? ` · similarity to source ${as.cos.toFixed(2)}` : ''}${as.negationMismatch ? ' · negation differs from the source' : ''}${as.missing?.length ? ` · possibly missing: ${as.missing.slice(0, 2).join(' / ')}` : ''}`) : null,
     g ? h('p', { class: 'muted small' }, `Span/overlap check: answer found in source ${pct(g.answerCoverage)} · stem/source word overlap ${pct(g.overlap)}${g.cos != null ? ` · embedding similarity ${g.cos}` : ''} (this confirms the question points at its source; it does not prove the wording is true)`) : null,
     q.type !== 'explain' && q.type !== 'mcq' && ans.result !== 'correct' ? h('p', {}, h('b', {}, 'Model answer: '), q.answer) : null,
+    q.type === 'explain' ? h('p', { class: 'small' }, h('button', { class: 'linklike', title: 'Saves this case on your device only (included if you export your progress) so a teacher or the developers can review it', onclick: (e) => { store.addDispute({ qid: q.id, verdict: ans.result, answer: String(ans.response ?? '').slice(0, 300) }); e.target.textContent = 'Saved on this device ✓'; e.target.disabled = true; } }, 'This check looks wrong')) : null,
     h('h3', {}, ans.result === 'wrong' ? 'Scheduled for tomorrow' : ans.result === 'check' ? 'Compare with the source, then rate yourself' : 'How did that feel?'),
     h('div', { class: 'row' }, ans.result === 'wrong' ? h('button', { class: 'primary', id: 'next', onclick: () => commit('good') }, 'Next →')
       : ans.result === 'check' ? [h('button', { class: 'primary', id: 'next', onclick: () => commit('yes') }, 'I had it'), h('button', { onclick: () => commit('partly') }, 'Partly'), h('button', { onclick: () => commit('no') }, 'Not really')]
@@ -369,7 +381,7 @@ function viewProgress() {
         : h('p', { class: 'muted' }, 'Answer a few questions on the Practice tab, or load the clearly-labelled simulated history below, and your forecast will appear here.')),
     h('div', { class: 'card' }, h('h2', {}, 'By chapter'), data.chapters.length ? progressTable() : h('p', { class: 'muted' }, 'No chapters yet.')),
     h('div', { class: 'card' }, h('h2', {}, 'Data & demo controls'),
-      h('p', { class: 'small muted' }, 'Everything lives in this browser’s localStorage. Nothing is uploaded.'),
+      h('p', { class: 'small muted' }, `Everything lives in this browser’s localStorage. Nothing is uploaded.${data.disputes?.length ? ` ${data.disputes.length} answer check(s) you flagged as wrong are saved here and included in an export.` : ''}`),
       h('div', { class: 'row' },
         h('button', { onclick: loadDemoHistory, disabled: !activeChapter() }, 'Load SIMULATED 14-day history (demo)'),
         h('button', { onclick: () => { data.clockOffsetDays += 1; store.save(); if (data.activeChapter) startSession(data.activeChapter); render(); } }, '⏭ Skip one day (demo)'),
@@ -413,8 +425,14 @@ function doExport() {
   const a = h('a', { href: URL.createObjectURL(blob), download: 'chaptercoach-progress.json' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 async function doImport(e) {
-  const f = e.target.files?.[0]; if (!f) return;
-  try { const next = store.importJSON(await f.text()); Object.assign(data, next); S.session = null; render(); } catch (err) { alert('Could not import: ' + String(err?.message ?? err).slice(0, 100)); }
+  const input = e.target; const f = input.files?.[0]; if (!f) return;
+  try {
+    const { next, report } = store.parseImport(await f.text()); // validates without touching current data
+    const msg = `Import ${report.chaptersOut} chapter(s) with ${report.questionsOut} valid question(s)${report.questionsIn > report.questionsOut ? ` (${report.questionsIn - report.questionsOut} invalid question(s) will be skipped)` : ''}?\n\nThis REPLACES the ${data.chapters.length} chapter(s) currently saved in this browser. Imported questions are not re-verified.`;
+    if (!confirm(msg)) return;
+    store.applyImport(next); S.session = null; render();
+  } catch (err) { alert('Nothing was imported: ' + String(err?.message ?? err).slice(0, 160)); }
+  finally { input.value = ''; }
 }
 
 // ---- answer-check lab: old lexical marker vs new MiniLM + NLI ----
@@ -429,14 +447,19 @@ const LAB = [
 ];
 S.lab = { i: 0, text: LAB[0].cases[0][1], result: null, busy: false };
 async function runLab() {
-  const L = S.lab; if (L.busy) return; L.busy = true; L.result = null; render();
-  const ref = LAB[L.i].ref;
-  const { embedder, nli } = await ensureAssessors();
-  const q = { answer: ref, focus: '', requiredKeys: [] };
-  const lex = await legacyExplain(q, L.text, null), lexE = embedder ? await legacyExplain(q, L.text, embedder) : null;
-  const neu = await assessAnswer({ answer: L.text, reference: ref }, { embedder, nli });
-  L.result = { lex, lexE, neu }; L.busy = false; render();
+  const L = S.lab; if (L.busy) return; L.busy = true; L.result = null; L.error = ''; render();
+  try {
+    const ref = LAB[L.i].ref;
+    const { embedder, nli } = await ensureAssessors();
+    const q = { answer: ref, focus: '', requiredKeys: [] };
+    const lex = await legacyExplain(q, L.text, null), lexE = embedder ? await legacyExplain(q, L.text, embedder) : null;
+    const neu = await assessAnswer({ answer: L.text, reference: ref }, { embedder, nli });
+    L.result = { lex, lexE, neu };
+  } catch (e) { L.error = `The check could not run (${String(e?.message ?? e).slice(0, 100)}). Try again.`; }
+  finally { L.busy = false; render(); }
 }
+// red only when the old marker accepted something the new check says is NOT supported; green when both agree
+const oldChip = (old, verdict) => (old === 'correct' ? (verdict === 'supported' ? 'ok' : verdict === 'needs-check' ? 'warn' : 'bad') : '');
 const legacyWord = (r) => ({ correct: 'ACCEPTED as correct', partial: 'partial (not accepted)', wrong: 'rejected' }[r] ?? r);
 const newWord = (v) => ({ supported: 'Supported by the source', contradicted: 'Contradicts the source', incomplete: 'Does not address the source', 'needs-check': 'Needs checking (not sure)' }[v]);
 function viewLab() {
@@ -451,11 +474,12 @@ function viewLab() {
       h('textarea', { id: 'labtext', style: 'min-height:70px', oninput: (e) => { L.text = e.target.value; } }, L.text),
       h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'primary', disabled: L.busy, onclick: runLab }, L.busy ? 'Checking…' : 'Compare both checkers')),
       h('div', { id: 'status', class: 'status', role: 'status', 'aria-live': 'polite', hidden: !S.status }, S.status, S.progress != null ? h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(S.progress * 100)}%` })) : null)),
+    L.error ? h('div', { class: 'status', role: 'alert' }, L.error) : null,
     r ? h('div', { class: 'grid2' },
-      h('div', { class: 'card' }, h('h3', {}, 'Old: word overlap'), h('p', {}, h('span', { class: `chip ${r.lex.result === 'correct' ? 'bad' : ''}` }, 'no model: ' + legacyWord(r.lex.result))), r.lexE ? h('p', {}, h('span', { class: `chip ${r.lexE.result === 'correct' ? 'bad' : ''}` }, '+ MiniLM similarity: ' + legacyWord(r.lexE.result))) : null),
+      h('div', { class: 'card' }, h('h3', {}, 'Old: word overlap'), h('p', {}, h('span', { class: `chip ${oldChip(r.lex.result, r.neu.verdict)}` }, 'no model: ' + legacyWord(r.lex.result))), r.lexE ? h('p', {}, h('span', { class: `chip ${oldChip(r.lexE.result, r.neu.verdict)}` }, '+ MiniLM similarity: ' + legacyWord(r.lexE.result))) : null),
       h('div', { class: 'card' }, h('h3', {}, 'New: MiniLM + NLI'), h('p', {}, h('span', { class: `chip ${r.neu.verdict === 'supported' ? 'ok' : r.neu.verdict === 'needs-check' ? 'warn' : 'bad'}` }, newWord(r.neu.verdict))),
         h('p', { class: 'small muted' }, r.neu.nli ? `entailment ${r.neu.nli.entailment.toFixed(2)} · contradiction ${r.neu.nli.contradiction.toFixed(2)} · neutral ${r.neu.nli.neutral.toFixed(2)} · similarity ${r.neu.cos?.toFixed(2) ?? '–'} · ${r.neu.ms} ms${r.neu.negationMismatch ? ' · negation differs' : ''}` : `NLI model unavailable (${r.neu.mode}); free-text answers are self-checked.`))) : null,
-    h('p', { class: 'small muted' }, 'Red chips on the old side mean the old marker accepted a wrong answer. This lab shows examples; the numbers that matter are the held-out benchmark on the Trust tab.'));
+    h('p', { class: 'small muted' }, 'A red chip on the old side means the old marker accepted something the new check does not support; amber means the new check is unsure; green means both agree. This lab shows examples; the numbers that matter are the held-out benchmark on the Trust tab.'));
 }
 
 // ---- trust tab ----
@@ -470,11 +494,15 @@ function viewTrust() {
       h('table', {}, h('thead', {}, h('tr', {}, ['Checker', 'Contradictions wrongly accepted', 'Wrong answers accepted', 'Paraphrases accepted', 'Abstained (“needs checking”)'].map((x) => h('th', {}, x)))),
         h('tbody', {}, ASSESS.systems.map((x) => h('tr', {}, h('td', {}, x.system), h('td', {}, x.falseAcceptContradiction), h('td', {}, x.falseAcceptWrong), h('td', {}, x.paraphraseAcceptance), h('td', {}, x.abstention))))),
       h('p', { class: 'small' }, `Latency per answer check in Node/WASM: median ${ASSESS.latencyMs.median} ms, p95 ${ASSESS.latencyMs.p95} ms (browser and phone timings differ; first use downloads ~110 MB). Abstention on correct paraphrases: ${ASSESS.systems[2].abstentionOnParaphrases}. Confirmed only when the NLI model is confident AND similarity is high AND negation matches; otherwise you compare with the source and rate yourself.`)),
+    h('div', { class: 'card' }, h('h2', {}, 'Round 2: does it still approve incomplete, mixed or over-long answers? (separate challenge set)'),
+      h('p', { class: 'small muted' }, `${CHALLENGE.n} extra cases written after an independent review found failures: ${CHALLENGE.balance.complete} complete answers, ${CHALLENGE.balance.incomplete} true-but-incomplete fragments, ${CHALLENGE.balance.mixed} true-start/false-ending answers, ${CHALLENGE.balance.contradiction} contradictions, ${CHALLENGE.balance.truncation} very long answers with a false ending. The set was frozen before the fixes and never used for tuning; the question's asked-about concept is supplied. It is separate from, and does not change, the held-out table above. Small, self-written, and the incomplete fragments are easy; treat as a regression suite, not proof.`),
+      h('table', {}, h('thead', {}, h('tr', {}, ['Checker', 'Non-complete answers wrongly accepted', 'Complete answers accepted', 'Abstained'].map((x) => h('th', {}, x)))),
+        h('tbody', {}, CHALLENGE.systems.map((x) => h('tr', {}, h('td', {}, x.system), h('td', {}, x.falseAcceptAllNonComplete), h('td', {}, x.completeAccepted), h('td', {}, x.abstained)))))),
     h('div', { class: 'card' }, h('h2', {}, 'How every question is checked'),
       h('p', {}, 'Whatever engine writes a question, the same span/overlap verifier decides whether it is shown. A question is kept only if all of these hold:'),
       h('ol', {}, h('li', {}, 'its cited source span really exists in the chapter text (offsets and text match);'), h('li', {}, 'the correct answer is found in that span (≥ 80% of its words);'), h('li', {}, 'the question stem is about that span (word overlap ≥ 40%, 30% for LLM-written questions, or embedding similarity ≥ 0.55);'), h('li', {}, 'for multiple choice: no wrong option is also stated in the span, and options are distinct;'), h('li', {}, 'a stem containing “not / never / no” is rejected unless the source sentence is also negated.')),
       h('p', { class: 'small muted' }, 'This check confirms that a question points at a real sentence that contains its answer and shares its wording. It does NOT prove the question’s meaning agrees with the sentence, and it does not prove the sentence is true. Meaning is checked only when you write an explanation (NLI, above).'),
-      S.lastStats && ch ? h('p', {}, h('b', {}, 'Your current chapter: '), `${S.lastStats.grounded} of ${S.lastStats.candidates} candidates passed the span/overlap check (${S.lastStats.dropped} dropped), ${S.lastStats.shown} shown${S.lastStats.llm ? `; LLM part: ${S.lastStats.llm.accepted}/${S.lastStats.llm.candidates} accepted, ${S.lastStats.rulesTopUp ?? 0} rules top-up` : ''}. Engine: ${engineLabel(ch.engine)}.`) : null),
+      S.lastStats && ch ? h('p', {}, h('b', {}, 'Your current chapter: '), `${S.lastStats.grounded} of ${S.lastStats.candidates} candidates passed the span/overlap check (${S.lastStats.dropped} dropped), ${S.lastStats.shown} shown${S.lastStats.llm ? ` (LLM: ${S.lastStats.llm.shown} shown, ${S.lastStats.llm.accepted}/${S.lastStats.llm.candidates} accepted; rules: ${S.lastStats.rules?.shown ?? 0} shown)` : ''}. Engine: ${engineLabel(ch.engine)}.`) : null),
     h('div', { class: 'card' }, h('h2', {}, 'Span/overlap check on the bundled sample chapters'),
       h('p', { class: 'small muted' }, `Generated ${EVAL.generatedAt.slice(0, 10)} with ${EVAL.embedModel ?? 'lexical matching only'} by scripts/eval.mjs (rerun it to reproduce). Candidates are generated before the verifier drops any; the app then shows the top ${S.opts.count}.`),
       h('table', {}, h('thead', {}, h('tr', {}, ['Chapter', 'Candidates', 'Grounded', '% grounded', 'Shown'].map((x) => h('th', {}, x)))), h('tbody', {}, rows)),
@@ -501,7 +529,7 @@ document.addEventListener('keydown', (e) => {
   const se = S.session; const ch = activeChapter(); if (!ch || se.i >= se.queue.length) return;
   const q = ch.questions.find((x) => x.id === se.queue[se.i]);
   if (!se.answered && q.type === 'mcq' && /^[1-4]$/.test(e.key) && q.options[+e.key - 1] != null) submitAnswer(+e.key - 1);
-  else if (se.answered && e.key === 'Enter') commit('good');
+  else if (se.answered && e.key === 'Enter' && se.answered.result !== 'check') commit('good'); // 'check' needs an explicit self-rating
 });
 
 render();

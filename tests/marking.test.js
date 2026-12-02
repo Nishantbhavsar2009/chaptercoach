@@ -36,3 +36,33 @@ test('explain with a mocked NLI: contradiction -> wrong, entailment -> correct, 
   assert.equal((await run({ contradiction: 0.05, entailment: 0.5, neutral: 0.45 }, 'Cooling turns the gas back into small drops')).result, 'check');
   assert.equal((await run({ contradiction: 0.01, entailment: 0.99, neutral: 0 }, 'It is not that cooling makes drops')).result, 'check'); // negation mismatch => never auto-confirm
 });
+
+// ---- round 2 regressions (Codex REVIEW2) ----
+test('fill/short: contractions, alternatives and hedges never earn full credit', async () => {
+  const f = { type: 'fill', answer: 'carbon dioxide' };
+  for (const bad of ["isn't carbon dioxide", 'isn’t carbon dioxide', 'carbon dioxide or oxygen', 'carbon dioxide/oxygen', 'not carbon dioxide']) assert.equal((await markAnswer(f, bad)).result, 'wrong', bad);
+  assert.equal((await markAnswer({ type: 'fill', answer: 'sodium chloride' }, 'sodium chloride or glucose')).result, 'wrong');
+  assert.equal((await markAnswer(f, 'maybe carbon dioxide')).result, 'check');
+  assert.equal((await markAnswer(f, 'carbon dioxde')).result, 'correct'); // genuine spelling slip
+  assert.equal((await markAnswer({ type: 'short', answer: 'inertia' }, "isn't inertia")).result, 'wrong');
+});
+const emb = { embed: async (t) => t.map(() => Float32Array.from([1, 0])) };
+const nliOf = (r) => ({ classify: async () => [r] });
+const q1 = { type: 'explain', focus: 'carbon dioxide', answer: 'A plant needs three raw materials for photosynthesis: carbon dioxide, water and sunlight.' };
+test('supported-but-incomplete answers (do not address the asked concept) need checking, not full credit', async () => {
+  const strong = { contradiction: 0.0, entailment: 0.97, neutral: 0.03 };
+  for (const a of ['A plant needs sunlight.', 'Plants need raw materials for photosynthesis.']) {
+    const m = await markAnswer(q1, a, { nli: nliOf(strong), embedder: emb });
+    assert.equal(m.result, 'check', a); assert.match(m.note, /does not address/);
+  }
+  assert.equal((await markAnswer(q1, 'Carbon dioxide is one of three things a plant needs.', { nli: nliOf(strong), embedder: emb })).result, 'correct');
+});
+test('answers longer than the NLI window are never confirmed (no silent truncation)', async () => {
+  const m = await markAnswer(q1, q1.answer + ' Carbon dioxide prevents photosynthesis.', { nli: nliOf({ tooLong: true, tokens: 400 }), embedder: emb });
+  assert.equal(m.result, 'check'); assert.equal(m.assessment.mode, 'too-long'); assert.match(m.note, /too long/);
+});
+test('inference errors degrade to self-check instead of throwing', async () => {
+  const boom = { classify: async () => { throw new Error('Inference failed'); } };
+  const m = await markAnswer(q1, 'Carbon dioxide is one of three things a plant needs.', { nli: boom, embedder: emb });
+  assert.equal(m.result, 'check'); assert.equal(m.assessment.mode, 'error');
+});

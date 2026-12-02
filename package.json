@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "eval": "node scripts/eval.mjs",
     "assess:heldout": "node scripts/assess-eval.mjs heldout --write",
-    "assess:dev": "node scripts/assess-eval.mjs dev"
+    "assess:dev": "node scripts/assess-eval.mjs dev",
+    "assess:challenge": "node scripts/challenge-eval.mjs --write"
   },
   "keywords": [],
   "author": "",

@@ -83,7 +83,7 @@ results.totalQuestionsChecked = allQs.length;
 results.notes = [
   'Rules-engine questions are built FROM a source sentence, so their groundedness is high by construction; the number that matters is how reliably the verifier REJECTS corrupted questions (negative controls).',
   'The on-device LLM path (WebGPU) is not part of this offline evaluation: headless CI has no WebGPU. Its output goes through the same verifier in the app and the drop count is shown live.',
-  'Groundedness means "the question is answerable from, and consistent with, the cited sentence" — it does not prove the sentence itself is scientifically correct.',
+  "The span/overlap check confirms a question points at a real source sentence that contains its answer and shares its wording. It does not verify that the question's meaning agrees with the sentence, and it does not prove the sentence is true.",
 ];
 fs.writeFileSync(new URL('../src/data/eval-results.json', import.meta.url), JSON.stringify(results, null, 1));
 console.log(JSON.stringify(results, null, 1));

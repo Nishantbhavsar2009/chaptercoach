@@ -1,0 +1,57 @@
+{
+ "n": 56,
+ "balance": {
+  "complete": 16,
+  "incomplete": 16,
+  "mixed": 8,
+  "contradiction": 8,
+  "truncation": 8
+ },
+ "systems": [
+  {
+   "system": "Lexical baseline (original marker, no model)",
+   "falseAccept_incomplete": "0% (0/16, 95% CI 0-19%)",
+   "falseAccept_mixed": "100% (8/8, 95% CI 68-100%)",
+   "falseAccept_contradiction": "50% (4/8, 95% CI 22-78%)",
+   "falseAccept_truncation": "100% (8/8, 95% CI 68-100%)",
+   "falseAcceptAllNonComplete": "50% (20/40, 95% CI 35-65%)",
+   "completeAccepted": "56% (9/16, 95% CI 33-77%)",
+   "abstained": "0%",
+   "abstainedOnComplete": "0%"
+  },
+  {
+   "system": "Original marker + MiniLM similarity",
+   "falseAccept_incomplete": "0% (0/16, 95% CI 0-19%)",
+   "falseAccept_mixed": "100% (8/8, 95% CI 68-100%)",
+   "falseAccept_contradiction": "88% (7/8, 95% CI 53-98%)",
+   "falseAccept_truncation": "100% (8/8, 95% CI 68-100%)",
+   "falseAcceptAllNonComplete": "58% (23/40, 95% CI 42-71%)",
+   "completeAccepted": "100% (16/16, 95% CI 81-100%)",
+   "abstained": "0%",
+   "abstainedOnComplete": "0%"
+  },
+  {
+   "system": "Round-1 system (NLI+MiniLM, no completeness gate, truncating)",
+   "falseAccept_incomplete": "6% (1/16, 95% CI 1-28%)",
+   "falseAccept_mixed": "0% (0/8, 95% CI 0-32%)",
+   "falseAccept_contradiction": "0% (0/8, 95% CI 0-32%)",
+   "falseAccept_truncation": "38% (3/8, 95% CI 14-69%)",
+   "falseAcceptAllNonComplete": "10% (4/40, 95% CI 4-23%)",
+   "completeAccepted": "100% (16/16, 95% CI 81-100%)",
+   "abstained": "36% (20/56, 95% CI 24-49%)",
+   "abstainedOnComplete": "0% (0/16, 95% CI 0-19%)"
+  },
+  {
+   "system": "Round-2 system (+ focus gate, overflow abstention)",
+   "falseAccept_incomplete": "0% (0/16, 95% CI 0-19%)",
+   "falseAccept_mixed": "0% (0/8, 95% CI 0-32%)",
+   "falseAccept_contradiction": "0% (0/8, 95% CI 0-32%)",
+   "falseAccept_truncation": "0% (0/8, 95% CI 0-32%)",
+   "falseAcceptAllNonComplete": "0% (0/40, 95% CI 0-9%)",
+   "completeAccepted": "100% (16/16, 95% CI 81-100%)",
+   "abstained": "43% (24/56, 95% CI 31-56%)",
+   "abstainedOnComplete": "0% (0/16, 95% CI 0-19%)"
+  }
+ ],
+ "generatedAt": "2026-12-02T01:53:27.079Z"
+}

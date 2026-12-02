@@ -33,12 +33,22 @@ export async function retrieveSource(text, sentences, embedder) {
   return { sentence: cands[bi], score: best };
 }
 
+/** Does the answer address the asked-about concept? (every content stem of the focus appears, prefix-tolerant) */
+export function addressesFocus(answer, focus) {
+  const f = contentStems(focus || '');
+  if (!f.length) return true;
+  const mine = [...new Set(contentStems(answer))];
+  return f.every((w) => mine.some((m) => m === w || (w.length > 4 && (m.startsWith(w) || w.startsWith(m)) && Math.min(m.length, w.length) > 4)));
+}
+
 /**
- * @returns {{verdict:'supported'|'contradicted'|'incomplete'|'needs-check', mode:string, nli:object|null, cos:number|null, missing:string[], negationMismatch:boolean, ms:number}}
+ * @param {{answer:string, reference:string, focus?:string}} input  focus = the concept the question asks about
+ * @returns {{verdict:'supported'|'contradicted'|'incomplete'|'needs-check', mode:string, nli:object|null, cos:number|null, missing:string[], negationMismatch:boolean, focusMissing:boolean, ms:number, error?:string}}
  */
-export async function assessAnswer({ answer, reference }, { embedder = null, nli = null, thresh = THRESH } = {}) {
-  const t0 = (typeof performance !== 'undefined' ? performance : Date).now();
-  const done = (o) => ({ ms: Math.round((typeof performance !== 'undefined' ? performance : Date).now() - t0), ...o });
+export async function assessAnswer({ answer, reference, focus = '' }, { embedder = null, nli = null, thresh = THRESH } = {}) {
+  const now = () => (typeof performance !== 'undefined' ? performance : Date).now();
+  const t0 = now();
+  const done = (o) => ({ ms: Math.round(now() - t0), focusMissing: false, ...o });
   const negationMismatch = hasNegation(answer) !== hasNegation(reference);
   if (tokenize(answer).length < 3) return done({ verdict: 'incomplete', mode: 'length', nli: null, cos: null, missing: [], negationMismatch });
 
@@ -58,10 +68,15 @@ export async function assessAnswer({ answer, reference }, { embedder = null, nli
     const off = cos != null ? cos < thresh.offTopicCos : cov < 0.15;
     return done({ verdict: off ? 'incomplete' : 'needs-check', mode: embedder ? 'embeddings-only' : 'lexical-only', nli: null, cos, missing, negationMismatch });
   }
-  const [r] = await nli.classify([[reference, answer]]);
-  let verdict = 'needs-check';
+  let r;
+  try { [r] = await nli.classify([[reference, answer]]); }
+  catch (e) { return done({ verdict: 'needs-check', mode: 'error', nli: null, cos, missing, negationMismatch, error: String(e?.message ?? e).slice(0, 120) }); }
+  if (!r || r.tooLong) return done({ verdict: 'needs-check', mode: 'too-long', nli: null, cos, missing, negationMismatch, tooLong: true });
+  let verdict = 'needs-check', focusMissing = false;
   if (r.contradiction >= thresh.contradiction) verdict = 'contradicted';
-  else if (r.entailment >= thresh.entailment && (cos == null || cos >= thresh.cos) && !negationMismatch) verdict = 'supported';
-  else if (r.entailment < thresh.offTopicEntail && r.contradiction < 0.2 && (cos != null ? cos < thresh.offTopicCos : false)) verdict = 'incomplete';
-  return done({ verdict, mode: 'neural', nli: r, cos, missing, negationMismatch });
+  else if (r.entailment >= thresh.entailment && (cos == null || cos >= thresh.cos) && !negationMismatch) {
+    // Supported by the source is not the same as answering the question: a vague true fragment must not earn full credit.
+    if (focus && !addressesFocus(answer, focus)) { verdict = 'needs-check'; focusMissing = true; } else verdict = 'supported';
+  } else if (r.entailment < thresh.offTopicEntail && r.contradiction < 0.2 && (cos != null ? cos < thresh.offTopicCos : false)) verdict = 'incomplete';
+  return done({ verdict, mode: 'neural', nli: r, cos, missing, negationMismatch, focusMissing });
 }

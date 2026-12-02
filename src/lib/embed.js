@@ -6,7 +6,7 @@ let pipePromise = null;
 /** Lazily load the model. Rejects if it cannot be downloaded (offline etc.) so callers can fall back. */
 export function loadEmbedder({ onProgress } = {}) {
   if (!pipePromise) {
-    pipePromise = (async () => {
+    pipePromise = Promise.race([(async () => {
       const { pipeline, env } = await import('@huggingface/transformers');
       env.allowLocalModels = false;
       const extractor = await pipeline('feature-extraction', EMBED_MODEL, {
@@ -21,7 +21,7 @@ export function loadEmbedder({ onProgress } = {}) {
           return texts.map((_, i) => out.data.slice(i * dim, (i + 1) * dim));
         },
       };
-    })().catch((e) => { pipePromise = null; throw e; });
+    })(), new Promise((_, rej) => setTimeout(() => rej(new Error('Embedding model load timed out')), 120000))]).catch((e) => { pipePromise = null; throw e; });
   }
   return pipePromise;
 }

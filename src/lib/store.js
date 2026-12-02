@@ -1,10 +1,11 @@
 // localStorage persistence. No accounts, no network. Everything is validated on load/import.
 import { dayIndex, DAY } from './sm2.js';
+import { normalizeAnswer } from './text.js';
 
 const KEY = 'chaptercoach.v1';
 export const LIMITS = { chapters: 20, textChars: 30000, questions: 60, history: 60 };
 
-const empty = () => ({ v: 1, chapters: [], cards: {}, clockOffsetDays: 0, demo: false, activeChapter: null });
+const empty = () => ({ v: 1, chapters: [], cards: {}, clockOffsetDays: 0, demo: false, activeChapter: null, disputes: [] });
 
 let mem = null;
 let storageOk = true;
@@ -27,15 +28,20 @@ export const storageWorks = () => storageOk;
 const str = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
 const num = (x, d = 0) => (Number.isFinite(x) ? x : d);
 
-export function sanitize(o, { trustGrounding = true } = {}) {
+export function sanitize(o, { trustGrounding = true, report = null } = {}) {
   const s = empty();
   if (!o || typeof o !== 'object') return s;
+  if (report) report.chaptersIn = Array.isArray(o.chapters) ? o.chapters.length : 0;
   s.clockOffsetDays = Math.max(0, Math.min(400, num(o.clockOffsetDays)));
   s.demo = !!o.demo;
+  s.disputes = (Array.isArray(o.disputes) ? o.disputes : []).slice(-50).map((d) => ({ t: num(d?.t), qid: str(d?.qid, 40), verdict: str(d?.verdict, 20), answer: str(d?.answer, 300) }));
   for (const c of (Array.isArray(o.chapters) ? o.chapters : []).slice(0, LIMITS.chapters)) {
     if (!c || typeof c.id !== 'string') continue;
     const ctext = str(c.text, LIMITS.textChars);
-    const questions = (Array.isArray(c.questions) ? c.questions : []).slice(0, LIMITS.questions).filter((q) => validQuestion(q, ctext)).map((q) => cleanQuestion(q, trustGrounding));
+    const qin = (Array.isArray(c.questions) ? c.questions : []).slice(0, LIMITS.questions);
+    const questions = qin.filter((q) => validQuestion(q, ctext)).map((q) => cleanQuestion(q, trustGrounding));
+    if (report) { report.questionsIn += qin.length; report.questionsOut += questions.length; }
+    if (!questions.length) continue; // a chapter with no valid question is dropped
     s.chapters.push({
       id: str(c.id, 60), title: str(c.title, 120) || 'Untitled chapter', text: str(c.text, LIMITS.textChars),
       createdAt: num(c.createdAt), engine: str(c.engine, 60), questions, stats: c.stats && typeof c.stats === 'object' ? {
@@ -69,6 +75,7 @@ export function validQuestion(q, chapterText) {
     if (!Array.isArray(q.options) || q.options.length < 2 || q.options.length > 6 || !q.options.every((o) => typeof o === 'string' && o)) return false;
     if (!Number.isInteger(q.answerIndex) || q.answerIndex < 0 || q.answerIndex >= q.options.length) return false;
     if (new Set(q.options.map(squash)).size !== q.options.length) return false;
+    if (normalizeAnswer(q.options[q.answerIndex]) !== normalizeAnswer(q.answer)) return false; // stated answer must be the option the index points at
   }
   return true;
 }
@@ -96,6 +103,11 @@ export function addChapter(ch) {
   for (const id of Object.keys(s.cards)) if (!ids.has(id)) delete s.cards[id];
   save();
 }
+export function addDispute(d) {
+  const s = load();
+  s.disputes = [...(s.disputes ?? []), { t: Date.now(), qid: str(d.qid, 40), verdict: str(d.verdict, 20), answer: str(d.answer, 300) }].slice(-50);
+  save();
+}
 export function deleteChapter(id) {
   const s = load();
   s.chapters = s.chapters.filter((c) => c.id !== id);
@@ -106,12 +118,24 @@ export function deleteChapter(id) {
 }
 export function resetAll() { mem = empty(); try { localStorage.removeItem(KEY); } catch { /* ignore */ } }
 export function exportJSON() { return JSON.stringify(load(), null, 1); }
-export function importJSON(text) {
+/** Validate an export file WITHOUT touching current state. Throws on a wrong/empty file. */
+export function parseImport(text) {
   if (text.length > 5_000_000) throw new Error('File too large');
-  const next = sanitize(JSON.parse(text), { trustGrounding: false });
+  let o;
+  try { o = JSON.parse(text); } catch { throw new Error('Not valid JSON'); }
+  if (!o || typeof o !== 'object' || o.v !== 1 || !Array.isArray(o.chapters)) throw new Error('Not a ChapterCoach progress file (expected {"v":1,"chapters":[...]})');
+  const report = { chaptersIn: 0, chaptersOut: 0, questionsIn: 0, questionsOut: 0 };
+  const next = sanitize(o, { trustGrounding: false, report });
+  report.chaptersOut = next.chapters.length;
+  if (report.chaptersIn > 0 && report.chaptersOut === 0) throw new Error('No valid chapters found in this file; nothing was imported');
+  return { next, report };
+}
+/** Replace state IN PLACE so every holder of load() sees it. */
+export function applyImport(next) {
   if (!mem) load();
-  for (const k of Object.keys(mem)) delete mem[k]; // keep ONE authoritative object so every holder of load() sees the import
+  for (const k of Object.keys(mem)) delete mem[k];
   Object.assign(mem, next);
   save();
   return mem;
 }
+export function importJSON(text) { return applyImport(parseImport(text).next); }

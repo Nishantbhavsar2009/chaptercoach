@@ -128,3 +128,12 @@ export async function generateWithLLM(rawText, { engine, count = 10, chapterId =
     stats: { candidates: uniq.length, grounded: kept.length, dropped: dropped.length, dropReasons: dropped.map((d) => d.reasons).flat(), shown: questions.length },
   };
 }
+
+/** One authoritative statistics object for a generated set (per-engine and combined totals). */
+export function combineStats(llmRes, rulesRes, finalQuestions) {
+  const isLlm = (q) => String(q.engine ?? '').startsWith('webllm');
+  const part = (r, pred) => (r ? { candidates: r.stats.candidates, accepted: r.stats.grounded, dropped: r.stats.dropped, shown: finalQuestions.filter(pred).length } : null);
+  const llm = part(llmRes, isLlm), rules = part(rulesRes, (q) => !isLlm(q));
+  const sum = (k) => (llm?.[k] ?? 0) + (rules?.[k] ?? 0);
+  return { candidates: sum('candidates'), grounded: sum('accepted'), dropped: sum('dropped'), shown: finalQuestions.length, llm, rules };
+}

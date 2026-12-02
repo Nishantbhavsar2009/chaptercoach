@@ -19,19 +19,21 @@ export async function markAnswer(q, response, { embedder = null, nli = null } = 
 
   if (q.type === 'fill' || q.type === 'short') {
     if (hasNegation(text) && !hasNegation(q.answer)) return { result: 'wrong', score: 0, note: `Your answer is negated. Expected: ${q.answer}` };
+    if (/\b(?:or|and\/or|versus|vs)\b|\//i.test(text) && !/\b(?:or|\/)\b/i.test(q.answer)) return { result: 'wrong', score: 0, note: `Give one answer, not alternatives. Expected: ${q.answer}` };
+    if (/\b(?:maybe|perhaps|probably|possibly|guess|think|not sure|might)\b/i.test(text)) return { result: 'check', score: 0.5, note: 'Your answer is hedged. Compare it with the model answer and rate yourself.' };
     const a = normalizeAnswer(q.answer), r = normalizeAnswer(text);
     const dist = levenshtein(a, r);
-    const tol = a.length >= 9 ? 2 : a.length >= 5 ? 1 : 0;
-    const aw = [...new Set(a.split(' '))], rw = r.split(' ');
-    const ok = r === a || dist <= tol || (aw.length > 1 && aw.every((t) => rw.includes(t)) && rw.length <= aw.length + 2);
+    const tol = a.length >= 9 ? 2 : a.length >= 5 ? 1 : 0; // spelling variants only
+    const ok = r === a || dist <= tol;
     return { result: ok ? 'correct' : 'wrong', score: ok ? 1 : 0, note: ok ? (dist ? 'Accepted (small spelling slip).' : '') : `Expected: ${q.answer}` };
   }
 
   // explain
-  const a = await assessAnswer({ answer: text, reference: q.answer }, { embedder, nli });
+  const a = await assessAnswer({ answer: text, reference: q.answer, focus: q.focus ?? '' }, { embedder, nli });
+  const pending = a.mode === 'error' ? 'The answer check failed to run, so please self-check: compare with the source and rate yourself.' : a.mode === 'too-long' ? 'Your answer is too long to check reliably. Shorten it to a sentence or two, or compare with the source and rate yourself.' : a.focusMissing ? `What you wrote follows from the source but does not address “${q.focus}”. Compare with the source and rate yourself.` : nli ? 'Not sure: the checker could not confirm or reject this. Compare with the source and rate yourself.' : 'Free-text answers are self-checked in this mode (the answer-checking model is not loaded). Compare with the source and rate yourself.';
   const map = { supported: ['correct', 1, 'Matches the source sentence (checked by an on-device NLI model).'], contradicted: ['wrong', 0, 'This contradicts the source sentence.'],
     incomplete: ['wrong', 0, a.missing.length ? `Missing: ${a.missing.slice(0, 2).join('; ')}` : 'This does not address the source sentence.'],
-    'needs-check': ['check', 0.5, nli ? 'Not sure: the checker could not confirm or reject this. Compare with the source and rate yourself.' : 'Free-text answers are self-checked in this mode (the answer-checking model is not loaded). Compare with the source and rate yourself.'] }[a.verdict];
+    'needs-check': ['check', 0.5, pending] }[a.verdict];
   return { result: map[0], score: map[1], note: map[2], assessment: a };
 }
 

@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-01T08:46:24.836Z",
+ "generatedAt": "2026-12-02T02:01:14.396Z",
  "embedModel": "Xenova/all-MiniLM-L6-v2",
  "chapters": [
   {
@@ -184,7 +184,7 @@
  "notes": [
   "Rules-engine questions are built FROM a source sentence, so their groundedness is high by construction; the number that matters is how reliably the verifier REJECTS corrupted questions (negative controls).",
   "The on-device LLM path (WebGPU) is not part of this offline evaluation: headless CI has no WebGPU. Its output goes through the same verifier in the app and the drop count is shown live.",
-  "Groundedness means \"the question is answerable from, and consistent with, the cited sentence\" — it does not prove the sentence itself is scientifically correct."
+  "The span/overlap check confirms a question points at a real source sentence that contains its answer and shares its wording. It does not verify that the question's meaning agrees with the sentence, and it does not prove the sentence is true."
  ],
  "totalQuestionsChecked": 30
 }

@@ -95,6 +95,15 @@ async function newPage(opts = {}) {
   check('lab: contradiction approved by old marker, flagged by new', /ACCEPTED as correct/.test(grid) && /Contradicts the source/.test(grid), `${Date.now() - t2} ms warm`);
   await page.screenshot({ path: `${SHOTS}/10-answer-check-lab.png`, fullPage: true });
 
+  // wrong import file is rejected and existing progress is preserved
+  await page.getByRole('tab', { name: /Progress/ }).click();
+  let dialogMsg = '';
+  page.removeAllListeners('dialog');
+  page.on('dialog', (d) => { dialogMsg = d.message(); d.accept().catch(() => {}); });
+  await page.setInputFiles('input[type=file][accept="application/json"]', { name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+  await page.waitForTimeout(500);
+  check('importing a wrong file is rejected without erasing progress', /Nothing was imported/.test(dialogMsg) && await page.locator('svg.chart').count() === 1, dialogMsg.slice(0, 60));
+
   await page.getByRole('tab', { name: /Trust/ }).click();
   await page.waitForSelector('text=Does the verifier catch bad questions');
   await page.screenshot({ path: `${SHOTS}/06-trust.png`, fullPage: true });

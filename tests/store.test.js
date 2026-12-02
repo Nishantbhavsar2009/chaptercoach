@@ -16,7 +16,7 @@ test('evidence that is not in the chapter text is rejected', () => {
   const bad = { ...goodMcq, id: 'q2', evidence: { ...ev, text: 'something the chapter never says' } };
   const oob = { ...goodMcq, id: 'q3', evidence: { ...ev, end: 9999 } };
   const s = store.sanitize({ chapters: [chapter([bad, oob])] });
-  assert.equal(s.chapters[0].questions.length, 0);
+  assert.equal(s.chapters.length, 0);
 });
 test('imported grounding flags are not trusted, local ones are kept', () => {
   assert.equal(store.sanitize({ chapters: [chapter([goodMcq])] }, { trustGrounding: false }).chapters[0].questions[0].grounding, undefined);
@@ -25,11 +25,28 @@ test('imported grounding flags are not trusted, local ones are kept', () => {
 test('importJSON keeps a single authoritative state object (import -> add -> delete)', () => {
   globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
   const held = store.load();
-  store.importJSON(JSON.stringify({ chapters: [chapter([goodMcq])] }));
+  store.importJSON(JSON.stringify({ v: 1, chapters: [chapter([goodMcq])] }));
   assert.equal(held, store.load(), 'holder of load() must see imported state');
   assert.equal(held.chapters.length, 1);
   store.addChapter({ ...chapter([goodMcq]), id: 'new', title: 'N' });
   assert.deepEqual(held.chapters.map((c) => c.id), ['new', 'c1']);
   store.deleteChapter('new');
   assert.deepEqual(held.chapters.map((c) => c.id), ['c1']);
+});
+
+test('MCQ whose answer text disagrees with answerIndex is rejected', () => {
+  const bad = { ...goodMcq, id: 'q9', answerIndex: 1 }; // options[1] = Respiration but answer = Photosynthesis
+  assert.equal(store.sanitize({ chapters: [chapter([bad])] }).chapters.length, 0);
+});
+test('parseImport rejects wrong files and leaves state untouched; reports rejected questions', () => {
+  globalThis.localStorage = { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = v; }, removeItem(k) { delete this._d[k]; } };
+  const held = store.load();
+  store.importJSON(JSON.stringify({ v: 1, chapters: [chapter([goodMcq])] }));
+  assert.throws(() => store.parseImport('{}'), /Not a ChapterCoach/);
+  assert.throws(() => store.parseImport('not json'), /valid JSON/);
+  assert.throws(() => store.parseImport(JSON.stringify({ v: 1, chapters: [{ id: 'x' }, 5] })), /No valid chapters/);
+  assert.equal(held.chapters.length, 1, 'existing data preserved after a rejected import');
+  const bad = { ...goodMcq, id: 'qbad', options: undefined };
+  const { report } = store.parseImport(JSON.stringify({ v: 1, chapters: [chapter([goodMcq, bad])] }));
+  assert.equal(report.questionsIn, 2); assert.equal(report.questionsOut, 1);
 });

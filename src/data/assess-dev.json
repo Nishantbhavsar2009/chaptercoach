@@ -19,13 +19,13 @@
  },
  "runtime": "Node (onnxruntime WASM/CPU), q8",
  "latencyMs": {
-  "median": 11,
-  "p95": 14,
-  "max": 16
+  "median": 26,
+  "p95": 38,
+  "max": 60
  },
  "loadMs": {
-  "embed": 94,
-  "nli": 263
+  "embed": 190,
+  "nli": 483
  },
  "systems": [
   {
@@ -56,5 +56,5 @@
    "contradictionsExplicitlyFlagged": "100% (12/12, 95% CI 76-100%)"
   }
  ],
- "generatedAt": "2026-12-01T08:38:26.790Z"
+ "generatedAt": "2026-12-02T01:58:15.910Z"
 }
