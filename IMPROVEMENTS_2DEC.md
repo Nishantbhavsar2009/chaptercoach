@@ -1,6 +1,8 @@
-# Improvements — 2 December 2026 (judge-panel pass)
+# Historical improvements — 2 December 2026 (judge-panel pass)
 
-## Mock judging (3 strict judges, official weights)
+**Historical developer report, preceding Round 4.** Source feature commit `39f46f7`, tests `eb970e5`, documentation `9c562da`; local base `9ec0fcc`. The reported deployment below does not identify its published commit/build and was not independently reproduced. It does not describe the current local pass. See [release status](docs/RELEASE_STATUS.md). Round 4 removes automatic model preloading and changes checker behavior; the counts and timings below stay historical. Screenshots in `docs/screenshots/` also predate Round 4; exact source build capture identities were not recorded.
+
+## Internal mock score (not independent judging)
 Weights: Best AI Use & Ethics 25 · Social Impact 25 · Coding & Implementation 20 · UX & Accessibility 15 · Creativity 15.
 
 | Criterion | Before | After | Why it moved |

@@ -1,4 +1,6 @@
-# Question completeness follow-up
+# Earlier question-completeness follow-up
+
+**Historical pre-Round-4 report.** These results and saved JSON are preserved. The current scientific guard and task contracts are reported separately in [ROUND4_RESULTS.md](ROUND4_RESULTS.md). References to “current” below describe the earlier implementation measured here.
 
 Measured locally on 2 December 2026 using cached q8 MiniLM and NLI models in Node WASM/CPU, with remote model access disabled. No model files were downloaded. These are inference checks, not browser startup, phone performance or student outcomes. No thresholds were changed.
 

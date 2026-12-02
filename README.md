@@ -2,22 +2,36 @@
 
 **Turn English factual textbook sections into source-linked practice, then let spaced repetition decide what to revise.** Runs in your browser: no account, no API key, no inference backend.
 
-- **Live demo:** https://chaptercoach.vercel.app
+- **Existing public demo (earlier build):** https://chaptercoach.vercel.app
 - **Hackathon:** Teens in AI Global Challenge 2027, track *AI for Education & Access to Learning*
-- **Follow-up status (2 December 2026):** these fixes are local and have not been deployed or pushed. The existing live URL and screenshots describe an earlier build; browser/phone verification of this version remains outstanding.
+- **Round-4 status (2 December 2026):** this pass is local only, based on `9ec0fcc`. Earlier notes report a 2 December deployment; its exact published commit/build was not independently established. No current/live parity is claimed. See [release evidence](docs/RELEASE_STATUS.md). Screenshots and earlier browser results are historical.
 - ![question with highlighted source](docs/screenshots/03-answered-source-highlighted.png)
 ![answer-check lab](docs/screenshots/10-answer-check-lab.png)
 
-> Built with Claude Code and Codex; the team reviewed, directed and tested all code.
+> Built with Claude Code and Codex. Automated checks and limitations are documented; owner review of the final release is pending.
 
-## Try it in 30 seconds
-Open https://chaptercoach.vercel.app and tap **▶ Start the Photosynthesis sample (instant, no download)**. Questions appear at once; answer one and its source sentence lights up. The **On-device AI status** panel shows the answer-checking models (MiniLM ~23 MB, DeBERTa NLI ~87 MB) downloading with progress, so you can keep practising while they load. Then answer an "Explain" question in your own words, or open **Answer-check lab → Run the contradiction demo**.
+## Try the correction loop
+Run the local build below, then choose **Try a Motion explanation (instant practice)**. A normal card asks what an object's acceleration depends on. Answer it, inspect the cited sentence, choose **Revise explanation**, then rate recall to schedule the next review. For a reproducible safety example, replacing “net force” with “net torque” requires self-check; the app does not claim to have proved that answer false. Revision after seeing the source counts as a hint and caps the recall rating.
+
+The Photosynthesis quick start also creates practice without downloading models. The AI checker downloads separately (~110 MB), only after **Load the AI answer checker now** or **Check answer** on an explanation. **Self-check without download** is always available. Cold and cached timing on modest devices is still unmeasured; the first minute is a demonstration target after loading, not a cold-start promise.
+
+## Evidence at a glance — current local Round 4
+
+| Check | Observed result | Limit |
+|---|---|---|
+| Scientific-change diagnostic | 0/24 unsafe answers approved; all 24 self-check | Developer-authored regressions, including the reported errors; not independent validation |
+| Valid diagnostic answers | 4/5 full paraphrases/corrections and 1/1 targeted concise answer accepted; 1 valid CO2/H2O paraphrase falsely rejected | False rejections remain; no general science-accuracy claim |
+| Unchanged 72-case source-consistency set | 0/24 contradictions, 0/24 wrong/off-topic approved; 17/24 paraphrases accepted; 12/72 self-check | Earlier code accepted 18/24 and abstained 10/72; extra safety costs acceptance |
+| Unchanged 56-case challenge | 0/40 non-complete approved; 15/16 complete accepted; 26/56 self-check | Small self-authored set, not student evidence |
+| Student/device evidence | No structured pilot or physical-device measurements | No measured preparation-time or learning benefit |
+
+[Current results, reproduction and guard limits](docs/ROUND4_RESULTS.md). Historical datasets and recorded results below remain unchanged. This is a **fallible source-support assistant**, not a validated science or completeness grader.
 
 ## What it does
 1. **Input:** pick a bundled sample chapter, paste text, or photograph a page (OCR with tesseract.js).
-2. **Generate:** MCQ, fill-in-the-blank and "explain" questions (about 4 in 10 are explanations), graded Easy/Medium/Hard. The UI always says which engine wrote them.
+2. **Generate:** MCQ, fill-in-the-blank and explanation questions, graded Easy/Medium/Hard. The UI always says which engine wrote them.
 3. **Span/overlap check:** each question's cited source span must exist, contain the answer, share wording with the question, and (MCQ) no wrong option may also be stated in the source; a negated stem is rejected unless the source is negated. This confirms the question *points at* a real sentence. It does **not** prove the meaning agrees with the sentence.
-4. **Practise, with neural answer checking (the core AI interaction):** an on-device **NLI model** checks source → answer support/contradiction. For focused practice questions it also checks answer → required source meaning, so repeating a focus word is insufficient and a paraphrase need not copy it. MiniLM measures similarity and retrieves a corrective sentence. Uncertainty returns **"needs checking"** for explicit self-rating. The reciprocal check is conservative and can withhold credit for a valid concise answer. Changed numerical quantities/units require self-check; this is not a unit-conversion calculator.
+4. **Practise, with neural answer checking (the core AI interaction):** an on-device **NLI model** checks source → answer support/contradiction. For focused practice questions it also checks answer → required source meaning, so repeating a focus word is insufficient and a paraphrase need not copy it. MiniLM measures similarity and retrieves a corrective sentence. Uncertainty returns **"needs checking"** for explicit self-rating. The reciprocal check is conservative and can withhold credit for a valid concise answer. Changed quantities/units and detected scientific entities, operators, formulas, relationships or near-copy term substitutions require self-check. Short/fill marking also preserves numbers, SI-symbol case and formulas; unknown near-spellings require inspection rather than automatic credit. A small explicit list retains harmless variants. These guards are bounded, not a science validator or unit-conversion calculator.
 5. **Schedule:** SM-2 spaced repetition decides what is due; self-rated "needs checking" answers feed it only after you rate them.
 6. **Forecast:** a 30-day retention forecast with a one-parameter forgetting-curve fit to the student's own answers.
 7. **Answer-check lab (tab):** type or pick an answer and see the old word-overlap marker next to the new neural check.
@@ -32,11 +46,11 @@ Open https://chaptercoach.vercel.app and tap **▶ Start the Photosynthesis samp
 | Question writer (experimental) | WebLLM + Llama-3.2-1B-Instruct or Qwen2.5-1.5B-Instruct (4-bit), WebGPU | optional ~0.7-1 GB download; weak, see below |
 | OCR | tesseract.js | photo to text |
 
-No hosted LLM API is used (no keys; many hosted terms exclude under-18s). The question *templates* are rules; the neural models do the semantic work of judging answers, which rules cannot do reliably (see benchmark).
+No hosted LLM API is used and no API key is needed. The question *templates* are rules; the neural models do the semantic work of judging answers, which rules cannot do reliably (see benchmark).
 
-## Measured results (honest)
-### Answer assessment: held-out benchmark (the evidence for the neural component)
-`npm run assess:heldout` reproduces it. `benchmark/heldout.json` (72 labelled student answers: 24 correct paraphrases, 24 contradictions, 24 wrong/off-topic, 12 source sentences on 4 passages that are not the sample chapters) was **frozen in git (commit b80d906, sha256 checked by the script) before any threshold was tuned**; thresholds were chosen on a separate 36-case dev set (`benchmark/dev.json`). One run, reported as is:
+## Historical measurements (preserved)
+### Earlier answer assessment: held-out benchmark
+`node scripts/assess-eval.mjs heldout` checks the frozen file and evaluates current code without replacing the historical report. The table below records the earlier checker, not Round 4. `benchmark/heldout.json` (72 labelled student answers: 24 correct paraphrases, 24 contradictions, 24 wrong/off-topic, 12 source sentences on 4 passages that are not the sample chapters) was **frozen in git (commit b80d906, sha256 checked by the script) before any threshold was tuned**; thresholds were chosen on a separate 36-case dev set (`benchmark/dev.json`). One run, reported as is:
 
 | Checker | Contradictions wrongly accepted | Wrong/off-topic accepted | Correct paraphrases accepted | Abstained ("needs checking") |
 |---|---|---|---|---|
@@ -61,10 +75,10 @@ The review found true-but-vague fragments receiving credit, silent NLI truncatio
 
 Caveats: self-written; the incomplete fragments are easy cases; the "round-1" row emulates the earlier behaviour with a truncating wrapper. The exact review failures are also pinned by `scripts/regress-review2.mjs` (real models) and the unit tests.
 
-### Current completeness and quantity diagnostics
-Cached real-model reruns on 2 December reproduced the 72-case source-consistency counts. On the unchanged 56-case challenge, the current reciprocal checker accepted **0/40 non-complete and 15/16 complete answers**, with **25/56 self-checks**. This is stricter than the historical gate.
+### Earlier reciprocal-completeness and quantity diagnostics
+Before Round 4, cached real-model reruns on 2 December reproduced the 72-case source-consistency counts. On the unchanged 56-case challenge, the earlier reciprocal checker accepted **0/40 non-complete and 15/16 complete answers**, with **25/56 self-checks**. This is stricter than the historical gate.
 
-The separate **16-case developer-authored diagnostic**, added during this fix, accepted **0/8 incomplete fragments**, **4/7 full paraphrases** and **0/1 valid concise answers**; every other response required self-check. It includes full paraphrases without literal focus words and incomplete responses that do contain them. These are diagnostic cases, not independent held-out or student evidence. See [method, tradeoffs and results](docs/COMPLETENESS_RESULTS.md).
+The separate **16-case developer-authored diagnostic**, added during the earlier fix, accepted **0/8 incomplete fragments**, **4/7 full paraphrases** and **0/1 valid concise answers**; every other response required self-check. It includes full paraphrases without literal focus words and incomplete responses that do contain them. These are diagnostic cases, not independent held-out or student evidence. See [method, tradeoffs and results](docs/COMPLETENESS_RESULTS.md).
 
 A separate **13-case numeric/unit diagnostic** covers number/unit errors, equivalent units, mixed endings and late contradictions. It exposed confident false rejections of valid unit conversions; a conservative quantity guard now sends changed quantities/units to self-check. See [per-class results and limits](docs/NUMERIC_UNIT_RESULTS.md). Thresholds were unchanged; no frozen benchmark files or historical result files were edited. Independent student labels remain outstanding.
 
@@ -84,10 +98,11 @@ npm run dev        # http://localhost:5173
 npm test           # unit tests (SM-2, forecast, marking, text)
 npm run test:coverage # instrumented source-module coverage; not full browser/UI coverage
 npm run eval       # span/overlap evaluation (downloads the 23 MB embedding model in Node)
-npm run assess:heldout   # answer-assessment benchmark (also downloads the 87 MB NLI model)
-npm run assess:challenge # round-2 challenge set
+node scripts/assess-eval.mjs heldout # frozen-set check; no report overwrite (models load if uncached)
+node scripts/challenge-eval.mjs # frozen challenge; no report overwrite
 node scripts/completeness-eval.mjs # new diagnostic, cached models only, no output writes
 node scripts/numeric-unit-eval.mjs # separate quantity diagnostic, cached models only
+node scripts/science-safety-eval.mjs # Round-4 diagnostic, cached models only; no report writes
 npm run build && npm run preview -- --port 4173 # keep preview running in another terminal
 BASE_URL=http://localhost:4173 npm run test:browser # focused workflows, blocked external model requests
 npx playwright install chromium && BASE_URL=http://localhost:4173 node scripts/e2e.mjs   # after `npm run build && npm run preview`
@@ -111,4 +126,4 @@ Code: MIT. Sample chapters: original text written for this project, CC0. Models 
 Everything in this repository was written in December 2026 in a new repo.
 
 ## Evidence of use (honest status)
-No structured trial with students has been run yet. `docs/STUDENT_TRIAL.md` is a consent-based protocol for a 5-8 student pilot, and the app has a local "This check looks wrong" button that saves disputed verdicts on the student's own device (included only if they export their progress). Until a trial is run, impact claims are limited to: no account, no API key, answers processed on-device, first use downloads about 110 MB.
+No structured trial with students has been run yet. `docs/STUDENT_TRIAL.md` is a consent-based protocol for a 5-8 student pilot, and the app has a local "This check looks wrong" button that saves disputed verdicts on the student's own device (included only if they export their progress). Until a trial is run, impact claims are limited to: no account, no API key, answers processed on-device, AI checking first use downloads about 110 MB; quick practice and self-check need no model download.

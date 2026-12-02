@@ -1,4 +1,6 @@
-# Numeric and unit diagnostic
+# Earlier numeric and unit diagnostic
+
+**Historical pre-Round-4 report.** Saved outputs remain unchanged. Round 4 extends conservative safety to fill/short answers and preserves SI-symbol/formula case; see [ROUND4_RESULTS.md](ROUND4_RESULTS.md).
 
 Measured locally on 2 December 2026 with cached q8 MiniLM and NLI models in Node WASM/CPU. Remote model access was disabled; no model downloads or threshold changes were made. The diagnostic exposed false rejections of equivalent units, leading to the conservative production policy described below.
 

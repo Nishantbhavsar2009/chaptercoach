@@ -180,6 +180,26 @@ try {
     await page.locator('.fb').filter({ hasText: 'Needs checking' }).waitFor();
     assert.equal(reviewCount(await readState(page)), 0);
   });
+  await run('Round 4: explicit downloads and correction before recall rating', {}, async ({ page, blocked }) => {
+    await page.evaluate(() => Object.defineProperty(navigator, 'connection', { configurable: true, value: { effectiveType: '4g', type: 'wifi' } }));
+    await page.getByRole('button', { name: 'Try a Motion explanation (instant practice)', exact: true }).click();
+    await page.locator('#resp').waitFor();
+    assert.equal(blocked.some((url) => MODEL_REQUEST.test(url)), false, 'fast connection does not authorize a model transfer');
+    await page.locator('#resp').fill('The acceleration depends on net torque and mass.');
+    await page.getByRole('button', { name: 'Self-check without download', exact: true }).click();
+    await page.locator('.fb').filter({ hasText: 'Needs checking' }).waitFor();
+    assert.equal(reviewCount(await readState(page)), 0);
+    await page.getByRole('button', { name: 'Revise explanation', exact: true }).click();
+    assert.match(await page.locator('#resp').inputValue(), /torque/);
+    await page.locator('#resp').fill('The acceleration depends on net force and mass.');
+    await page.getByRole('button', { name: 'Self-check without download', exact: true }).click();
+    assert.equal(reviewCount(await readState(page)), 0);
+    await page.getByRole('button', { name: 'I had it', exact: true }).click();
+    assert.equal(reviewCount(await readState(page)), 1);
+    const reviewed = Object.values((await readState(page)).cards).find((card) => card.history.length);
+    assert.equal(reviewed.interval, 1, 'source-assisted correction schedules soon');
+    assert.equal(blocked.some((url) => MODEL_REQUEST.test(url)), false);
+  });
 } finally {
   await browser.close();
 }

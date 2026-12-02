@@ -74,13 +74,13 @@ class Document extends Node {
   getElementById(id) { return this.all().find((node) => node.id === id) ?? null; }
 }
 
-export async function launchApp({ saved = null, storage = null, loadEmbedder = async () => ({ embed: async (items) => items.map(() => [1, 0]) }), loadNLI = async () => ({ classify: async (pairs) => pairs.map(() => ({ entailment: 0.98, contradiction: 0.01, neutral: 0.01 })) }) } = {}) {
+export async function launchApp({ saved = null, storage = null, connection = null, loadEmbedder = async () => ({ embed: async (items) => items.map(() => [1, 0]) }), loadNLI = async () => ({ classify: async (pairs) => pairs.map(() => ({ entailment: 0.98, contradiction: 0.01, neutral: 0.01 })) }) } = {}) {
   const document = new Document();
   const entries = storage ?? new Map(saved ? [['chaptercoach.v1', JSON.stringify(saved)]] : []);
   const localStorage = { getItem: (key) => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value), removeItem: (key) => entries.delete(key) };
   const confirmations = [], alerts = [], confirmAnswers = [];
   const scope = { ...generator, ...marking, ...assess, ...sm2, ...forecast, ...llm, ...demo, ...text,
-    SAMPLES, document, localStorage, setTimeout, clearTimeout, performance, Blob, URL, AbortController,
+    SAMPLES, navigator: { connection }, document, localStorage, setTimeout, clearTimeout, performance, Blob, URL, AbortController,
     window: { scrollY: 0, scrollTo() {} }, location: { reload() {} },
     confirm: (message) => { confirmations.push(message); return confirmAnswers.shift() ?? true; },
     alert: (message) => alerts.push(message),
@@ -90,7 +90,7 @@ export async function launchApp({ saved = null, storage = null, loadEmbedder = a
   };
   const storeSource = withoutImports(await readFile(new URL('../../src/lib/store.js', import.meta.url), 'utf8')).replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|let|class)\b)/g, '');
   scope.store = vm.runInNewContext(`${storeSource}\n;({ ${Object.keys(storeExports).join(',')} })`, { ...sm2, ...text, localStorage }, { filename: 'src/lib/store.js' });
-  for (const [name, path] of Object.entries({ EVAL: 'eval-results', ASSESS: 'assess-heldout', CHALLENGE: 'challenge-results', COMPLETENESS: 'completeness-results' })) {
+  for (const [name, path] of Object.entries({ EVAL: 'eval-results', ASSESS: 'assess-heldout', CHALLENGE: 'challenge-results', COMPLETENESS: 'completeness-results', ROUND4: 'round4-results', EVAL4: 'round4-evaluations' })) {
     scope[name] = JSON.parse(await readFile(new URL(`../../src/data/${path}.json`, import.meta.url), 'utf8'));
   }
   // async.js is a real application utility. Include its exports once the recovery

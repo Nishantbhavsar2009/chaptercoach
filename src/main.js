@@ -17,6 +17,8 @@ import EVAL from './data/eval-results.json';
 import ASSESS from './data/assess-heldout.json';
 import CHALLENGE from './data/challenge-results.json';
 import COMPLETENESS from './data/completeness-results.json';
+import ROUND4 from './data/round4-results.json';
+import EVAL4 from './data/round4-evaluations.json';
 
 // ---------- tiny DOM helper (never uses innerHTML: all text is set via textContent) ----------
 function h(tag, attrs = {}, ...kids) {
@@ -117,14 +119,6 @@ function preloadAssessors() {
   ensureEmbedder(undefined, { quiet: true }).catch(() => {});
   ensureNLI(undefined, { quiet: true }).catch(() => {});
 }
-/** Auto-preload only on connections that look unmetered; phones on mobile data / Save-Data get a button instead. */
-function connectionLooksUnmetered() {
-  const c = typeof navigator !== 'undefined' ? navigator.connection : null;
-  if (!c) return false;
-  if (c.saveData) return false;
-  if (c.type) return c.type === 'wifi' || c.type === 'ethernet';
-  return c.effectiveType === '4g' && !(typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches);
-}
 const mb = (x) => Math.round(x / 1e6);
 function modelRow(name, size, role, state, prog) {
   const ready = state === 'ready', failed = state === 'failed', loading = state === 'loading';
@@ -147,7 +141,7 @@ function modelsPanel() {
     allReady ? h('p', { class: 'small muted' }, 'All models are on this device. Nothing you type is uploaded.')
       : anyLoading ? h('p', { class: 'small muted' }, 'Downloading in the background — keep practising. Multiple-choice and fill-in questions work right now; written explanations use the checker once it is ready (cached by your browser after the first time).')
       : h('div', { class: 'row' }, h('button', { onclick: () => { preloadAssessors(); } }, (S.embedderState === 'failed' || S.nliState === 'failed') ? 'Retry loading the answer checker' : 'Load the AI answer checker now (~110 MB, once)'),
-        h('span', { class: 'small muted' }, 'Otherwise it loads when you first write an explanation. On mobile data you may prefer Wi-Fi.')));
+        h('span', { class: 'small muted' }, 'No automatic download. Choosing Check answer for an explanation loads these models; you can self-check without downloading. On mobile data you may prefer Wi-Fi.')));
 }
 let paintQueued = false;
 function paintModels() {
@@ -156,7 +150,7 @@ function paintModels() {
 }
 const markingMode = () => (S.nli && S.embedder ? 'neural: MiniLM + NLI (on-device)' : S.nli ? 'NLI only; reduced assistance (embeddings unavailable)' : S.nliState === 'failed' ? 'self-check only (answer-checking model unavailable)' : S.nliState === 'loading' ? 'loading the answer-checking models…' : 'will load on first free-text answer (~110 MB; reuse depends on browser cache)');
 
-async function runGeneration({ title, text, sample = null, quick = false }) {
+async function runGeneration({ title, text, sample = null, quick = false, explanationFirst = false }) {
   if (S.busy) return;
   const clean = normalizePassage(text);
   if (clean.length < 200) { setStatus('Please give me at least a paragraph (200+ characters) to work with.'); return; }
@@ -199,10 +193,14 @@ async function runGeneration({ title, text, sample = null, quick = false }) {
     S.flash = llmRes
       ? `${notice}${st.shown} questions: ${st.llm.shown} written by the on-device LLM (${st.llm.accepted} of its ${st.llm.candidates} candidates passed the span/overlap checks), ${st.rules?.shown ?? 0} by the rules engine · engine: ${engineLabel(result.engine)}`
       : `${notice}${st.shown} questions · ${st.grounded}/${st.candidates} candidates passed the span/overlap checks${st.dropped ? ` (${st.dropped} dropped)` : ''} · engine: ${engineLabel(result.engine)}`;
-    if (quick) S.flash = `Instant start: ${st.shown} questions written on your device in a moment, no download (rules + lexical matching). Every one is tied to a highlighted source sentence. The neural answer checker for written explanations is shown below.`;
+    if (quick) S.flash = `Instant start: ${st.shown} questions, rules + lexical matching. The AI checker downloads separately (~110 MB), only when you choose to load or check an explanation. Every one is tied to a highlighted source sentence. The neural answer checker for written explanations is shown below.`;
     S.status = ''; S.progress = null;
     startSession(id);
-    if (quick && connectionLooksUnmetered()) preloadAssessors();
+    if (explanationFirst) {
+      const first = chapter.questions.find((q) => q.type === 'explain' && /depends? on/.test(q.answer))
+        ?? chapter.questions.find((q) => q.type === 'explain');
+      if (first) S.session.queue = [first.id, ...S.session.queue.filter((qid) => qid !== first.id)];
+    }
     S.tab = 'practice';
   } catch (e) {
     setStatus('Something went wrong: ' + String(e?.message ?? e).slice(0, 160));
@@ -223,13 +221,17 @@ function startSession(chapterId) {
   S.session = ch ? { chapterId, queue: queueFor(ch), i: 0, answered: null, results: [], peeked: false, input: '' } : null;
 }
 
-async function submitAnswer(response) {
+async function submitAnswer(response, { selfCheck = false } = {}) {
   const se = S.session; if (!se || se.answered || se.checking) return;
   const ch = chapterById(se.chapterId); const q = ch.questions.find((x) => x.id === se.queue[se.i]);
   let ctx = { embedder: S.embedder, nli: S.nli };
   let m;
   const controller = new AbortController(); se.checkController = controller;
   try {
+    if (selfCheck) {
+      se.answered = { result: 'check', score: 0.5, response, note: 'Self-check chosen. Compare your explanation with the highlighted source, then rate your recall.' };
+      return;
+    }
     if (q.type === 'explain' && String(response ?? '').trim()) {
       se.checking = true; render();
       ctx = await ensureAssessors(controller.signal);
@@ -242,7 +244,7 @@ async function submitAnswer(response) {
   } catch (e) {
     // Any failure in the models: never score; hand the decision to the learner.
     m = { result: 'check', score: 0.5, note: controller.signal.aborted ? 'Check cancelled. Reduced assistance: compare with the source and rate yourself, or retry the neural check. Model transfers may continue in the background.' : `The answer check failed to run (${String(e?.message ?? e).slice(0, 80)}). Compare with the source and rate yourself, or retry.` };
-  } finally { se.checking = false; se.checkController = null; setStatus(''); }
+  } finally { se.checking = false; se.checkController = null; setStatus(''); if (selfCheck) render(); }
   se.answered = { ...m, response };
   render();
 }
@@ -259,6 +261,7 @@ function commit(rating) {
   const verdict = se.answered.result;
   const outcome = verdict === 'check' ? (rating === 'yes' ? 'correct' : rating === 'partly' ? 'partial' : 'wrong') : verdict;
   se.results.push({ id: q.id, result: outcome, verdict, selfRated: verdict === 'check', interval: after.interval, peeked: se.peeked });
+  S.flash = `Recall rating saved${verdict === 'check' ? ' (self-rated)' : ''}. Next review for this card: in ${after.interval} day${after.interval === 1 ? '' : 's'}.${se.peeked ? ' The source was shown, so this was assisted recall.' : ''}`;
   se.i += 1; se.answered = null; se.peeked = false; se.input = '';
   render(); document.getElementById('qtop')?.focus();
 }
@@ -291,7 +294,7 @@ function tabs() {
   }, label, k === 'progress' && due ? h('span', { class: 'badge', title: 'cards due for review' }, due) : null)));
 }
 function footer() {
-  return h('footer', {}, 'Built with Claude Code and Codex; the team reviewed, directed and tested all code. · Progress is stored only in this browser (localStorage). · Sample chapters are original text written for this project (CC0).');
+  return h('footer', {}, 'Built with Claude Code and Codex. Automated checks and limitations are documented; owner review of the final release is pending. · Progress is stored only in this browser (localStorage). · Sample chapters are original text written for this project (CC0).');
 }
 
 // ---- chapter tab ----
@@ -304,7 +307,8 @@ function viewChapter() {
     h('section', { class: 'card hero', 'aria-labelledby': 'hero-h' },
       h('h2', { id: 'hero-h' }, 'See it work in 10 seconds'),
       h('p', {}, 'One tap turns a sample biology section into practice questions. Answer one and the exact textbook sentence it came from lights up, so you can check the app instead of trusting it.'),
-      h('button', { class: 'primary big', id: 'quickstart', disabled: S.busy, onclick: () => { S.draft = { title: quickSample.title, text: quickSample.text }; runGeneration({ title: quickSample.title, text: quickSample.text, sample: quickSample, quick: true }); } }, '▶ Start the Photosynthesis sample (instant, no download)'),
+      h('button', { class: 'primary big', id: 'quickstart', disabled: S.busy, onclick: () => { S.draft = { title: quickSample.title, text: quickSample.text }; runGeneration({ title: quickSample.title, text: quickSample.text, sample: quickSample, quick: true }); } }, '▶ Start the Photosynthesis sample (start instantly; AI downloads separately (~110 MB))'),
+      h('button', { disabled: S.busy, onclick: () => { const sample = SAMPLES.find((s) => s.id === 'motion'); runGeneration({ title: sample.title, text: sample.text, sample, quick: true, explanationFirst: true }); } }, 'Try a Motion explanation (instant practice)'),
       h('p', { class: 'small muted' }, 'Then write an explanation in your own words: a small AI model on your phone or laptop checks whether the source supports it.')),
     h('section', { class: 'card', 'aria-labelledby': 'how-h' }, h('h2', { id: 'how-h' }, 'How the AI works (all on your device)'),
       h('ol', { class: 'steps' },
@@ -419,7 +423,7 @@ function answerArea(q, ans) {
   const input = q.type === 'fill' ? h('input', { type: 'text', id: 'resp', autocomplete: 'off', value: se.input, 'aria-label': 'Your answer', disabled: !!ans, oninput: (e) => { se.input = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter' && !ans) submitAnswer(se.input); } })
     : h('textarea', { id: 'resp', 'aria-label': 'Your answer (up to 600 characters)', maxlength: 600, style: 'min-height:90px', disabled: !!ans, oninput: (e) => { se.input = e.target.value; } }, se.input);
   input.disabled = !!ans || !!se.checking;
-  return h('div', {}, input, q.type === 'explain' ? h('p', { class: 'muted small' }, 'One or two sentences (up to 600 characters). Checked on your device against the source sentence.') : null, q.hint ? h('p', { class: 'muted small' }, `Hint: ${q.hint}`) : null, ans ? null : h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'primary', disabled: se.checking, onclick: () => submitAnswer(se.input) }, 'Check answer')));
+  return h('div', {}, input, q.type === 'explain' ? h('p', { class: 'muted small' }, 'One or two sentences (up to 600 characters). Check answer loads the AI models (~110 MB) if needed. Or choose self-check without downloading.') : null, q.hint ? h('p', { class: 'muted small' }, `Hint: ${q.hint}`) : null, ans ? null : h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'primary', disabled: se.checking, onclick: () => submitAnswer(se.input) }, 'Check answer'), q.type === 'explain' ? h('button', { disabled: se.checking, onclick: () => submitAnswer(se.input, { selfCheck: true }) }, 'Self-check without download') : null));
 }
 function feedback(q, ans) {
   const label = { correct: 'Correct ✓', partial: 'Partly right', wrong: 'Not quite', check: 'Needs checking' }[ans.result];
@@ -428,13 +432,15 @@ function feedback(q, ans) {
     h('div', { class: `fb ${ans.result === 'check' ? 'partial' : ans.result}`, role: 'status' }, label, ans.note ? h('span', { class: 'n' }, ans.note) : null),
     ans.result === 'check' ? h('details', { class: 'small' }, h('summary', {}, 'Why “needs checking”?'), h('p', {}, 'The on-device checker was not confident enough (or could not run), so it abstains instead of guessing. Read the highlighted source sentence, compare it with what you wrote, and rate yourself honestly. Your rating, not the model, sets when this card comes back.')) : null,
     q.type === 'explain' && ans.result === 'check' ? h('button', { onclick: () => { const response = ans.response; S.session.answered = null; submitAnswer(response); } }, 'Retry neural check') : null,
+    q.type === 'explain' && ans.result !== 'correct' ? h('button', { onclick: () => { S.session.input = String(ans.response ?? ''); S.session.answered = null; S.session.peeked = true; render(); document.getElementById('resp')?.focus(); } }, 'Revise explanation') : null,
     h('h3', {}, 'Source sentence'), h('blockquote', { class: 'src' }, q.evidence.text),
+    q.type === 'explain' && q.answer !== q.evidence.text ? [h('h3', {}, 'Meaning requested by this question'), h('blockquote', {}, q.answer)] : null,
     as && ans.retrieved && ans.retrieved.sentence.idx !== q.evidence.sentenceIdx ? [h('h3', {}, 'Closest passage to what you wrote'), h('blockquote', { class: 'src' }, ans.retrieved.sentence.text)] : null,
     as ? h('p', { class: 'muted small' }, `Answer check (${as.mode}, ${as.ms} ms): ${as.nli ? `entailment ${as.nli.entailment.toFixed(2)} · contradiction ${as.nli.contradiction.toFixed(2)} · neutral ${as.nli.neutral.toFixed(2)}` : 'no NLI model'}${as.completeness ? ` · required-meaning support ${as.completeness.entailment.toFixed(2)}` : ''}${as.cos != null ? ` · similarity to source ${as.cos.toFixed(2)}` : ''}${as.negationMismatch ? ' · negation differs from the source' : ''}${as.missing?.length ? ` · possibly missing: ${as.missing.slice(0, 2).join(' / ')}` : ''}`) : null,
     g ? h('p', { class: 'muted small' }, `Span/overlap check: answer found in source ${pct(g.answerCoverage)} · stem/source word overlap ${pct(g.overlap)}${g.cos != null ? ` · embedding similarity ${g.cos}` : ''} (this confirms the question points at its source; it does not prove the wording is true)`) : null,
     q.type !== 'explain' && q.type !== 'mcq' && ans.result !== 'correct' ? h('p', {}, h('b', {}, 'Model answer: '), q.answer) : null,
     q.type === 'explain' ? h('p', { class: 'small' }, h('button', { class: 'linklike', title: 'Saves this case on your device only (included if you export your progress) so a teacher or the developers can review it', onclick: (e) => { store.addDispute({ qid: q.id, verdict: ans.result, answer: String(ans.response ?? '').slice(0, 300) }); e.target.textContent = 'Saved on this device ✓'; e.target.disabled = true; } }, 'This check looks wrong')) : null,
-    h('h3', {}, ans.result === 'wrong' ? 'Scheduled for tomorrow' : ans.result === 'check' ? 'Compare with the source, then rate yourself' : 'How did that feel?'),
+    h('h3', {}, ans.result === 'wrong' ? 'Next will schedule this for tomorrow' : ans.result === 'check' ? 'Compare with the source, then rate yourself' : 'How did that feel?'),
     h('div', { class: 'row' }, ans.result === 'wrong' ? h('button', { class: 'primary', id: 'next', onclick: () => commit('good') }, 'Next →')
       : ans.result === 'check' ? [h('button', { class: 'primary', id: 'next', onclick: () => commit('yes') }, 'I had it'), h('button', { onclick: () => commit('partly') }, 'Partly'), h('button', { onclick: () => commit('no') }, 'Not really')]
       : [h('button', { onclick: () => commit('hard') }, 'Hard'), h('button', { class: 'primary', id: 'next', onclick: () => commit('good') }, 'Good'), h('button', { onclick: () => commit('easy') }, 'Easy')]));
@@ -592,16 +598,21 @@ function viewTrust() {
   const rows = EVAL.chapters.map((x) => { const m = x.modes.embeddings ?? x.modes.lexical; return h('tr', {}, h('td', {}, x.title), h('td', {}, m.candidates), h('td', {}, m.grounded), h('td', {}, `${m.groundedPct}%`), h('td', {}, m.shown)); });
   const ctl = (label, k, what) => h('tr', {}, h('td', {}, label), h('td', { class: 'small muted' }, what), h('td', {}, `${c[k].ok}/${c[k].n}`), h('td', {}, `${c[k].pct}%`));
   return h('div', {},
-    h('div', { class: 'card' }, h('h2', {}, 'Does the on-device NLI check beat word overlap? (held-out benchmark)'),
+    h('div', { class: 'card' }, h('h2', {}, 'Current local evidence — Round 4'),
+      h('p', {}, `${ROUND4.cases} developer-authored diagnostic cases: ${ROUND4.groups.unsafe.correct}/${ROUND4.groups.unsafe.cases} unsafe answers approved; ${ROUND4.groups.unsafe.abstained}/${ROUND4.groups.unsafe.cases} required self-check. Valid full paraphrases/corrections: ${ROUND4.groups.valid.correct}/${ROUND4.groups.valid.cases} accepted, ${ROUND4.groups.valid.abstained} self-checks, ${ROUND4.groups.valid.rejected} falsely rejected. The targeted concise answer was accepted (${ROUND4.groups['valid-concise'].correct}/${ROUND4.groups['valid-concise'].cases}).`),
+      h('p', {}, `Unchanged 72-case source-consistency set: ${EVAL4.sourceConsistency.systems[2].falseAcceptContradiction} contradictions approved; ${EVAL4.sourceConsistency.systems[2].paraphraseAcceptance} paraphrases accepted; ${EVAL4.sourceConsistency.systems[2].abstention} self-checks. The extra safety rules increased abstention; the historical table below is preserved.`),
+      h('p', {}, `Unchanged 56-case challenge: ${EVAL4.challenge.systems[3].falseAcceptAllNonComplete} non-complete approved; ${EVAL4.challenge.systems[3].completeAccepted} complete accepted; ${EVAL4.challenge.systems[3].abstained} self-checks.`),
+      h('p', { class: 'small muted' }, `Measured ${ROUND4.generatedAt.slice(0, 10)}, cached real models in Node. Small self-authored sets, not independent validation. One valid CO2/H2O paraphrase was falsely rejected. Scientific guards are bounded; this remains a fallible source-support assistant. No student trial or physical-device timing has been measured.`)),
+    h('div', { class: 'card' }, h('h2', {}, 'Historical: NLI versus word overlap (held-out benchmark)'),
       h('p', { class: 'small muted' }, `${ASSESS.n} labelled student answers (${ASSESS.balance.correct} correct paraphrases, ${ASSESS.balance.contradiction} contradictions, ${ASSESS.balance.wrong} wrong/off-topic) on 4 passages that are not in the sample chapters. The benchmark file was frozen in git before any threshold tuning (thresholds were tuned on a separate 36-case dev set). One run, ${ASSESS.runtime}; ${ASSESS.generatedAt.slice(0, 10)}. Small and written by us: wide confidence intervals, not a guarantee.`),
       h('table', {}, h('thead', {}, h('tr', {}, ['Checker', 'Contradictions wrongly accepted', 'Wrong answers accepted', 'Paraphrases accepted', 'Abstained (“needs checking”)'].map((x) => h('th', {}, x)))),
         h('tbody', {}, ASSESS.systems.map((x) => h('tr', {}, h('td', {}, x.system), h('td', {}, x.falseAcceptContradiction), h('td', {}, x.falseAcceptWrong), h('td', {}, x.paraphraseAcceptance), h('td', {}, x.abstention))))),
-      h('p', { class: 'small' }, `Source-consistency timing in Node/WASM: median ${ASSESS.latencyMs.median} ms, p95 ${ASSESS.latencyMs.p95} ms (not browser startup or phone timing; first use downloads ~110 MB). Abstention on correct paraphrases: ${ASSESS.systems[2].abstentionOnParaphrases}. This one-way benchmark does not measure question completeness. Practice adds a reverse check that your answer supports the required source meaning; uncertainty requires your explicit recall rating.`)),
-    h('div', { class: 'card' }, h('h2', {}, 'Current completeness check: separate diagnostic cases'),
-      h('p', { class: 'small muted' }, `${COMPLETENESS.cases} developer-authored regression cases, ${COMPLETENESS.generatedAt.slice(0, 10)}, cached real models in Node. No independent student labels or learning outcomes. Current check accepted ${COMPLETENESS.reciprocalCompleteness.incomplete.supported}/${COMPLETENESS.reciprocalCompleteness.incomplete.cases} incomplete fragments, ${COMPLETENESS.reciprocalCompleteness.complete.supported}/${COMPLETENESS.reciprocalCompleteness.complete.cases} full paraphrases and ${COMPLETENESS.reciprocalCompleteness['complete-concise'].supported}/${COMPLETENESS.reciprocalCompleteness['complete-concise'].cases} valid concise answers. All other cases required self-check. Answers can paraphrase the focus; copying a focus word is insufficient. Requiring full source meaning can abstain on valid concise answers.`)),
+      h('p', { class: 'small' }, `Source-consistency timing in Node/WASM: median ${ASSESS.latencyMs.median} ms, p95 ${ASSESS.latencyMs.p95} ms (not browser startup or phone timing; first use downloads ~110 MB). Historical abstention on correct paraphrases: ${ASSESS.systems[2].abstentionOnParaphrases}. This one-way benchmark does not measure question completeness. Practice adds a reverse check that your answer supports the required source meaning; uncertainty requires your explicit recall rating.`)),
+    h('div', { class: 'card' }, h('h2', {}, 'Earlier reciprocal check: separate diagnostic cases'),
+      h('p', { class: 'small muted' }, `${COMPLETENESS.cases} developer-authored regression cases, ${COMPLETENESS.generatedAt.slice(0, 10)}, cached real models in Node. No independent student labels or learning outcomes. Earlier check accepted ${COMPLETENESS.reciprocalCompleteness.incomplete.supported}/${COMPLETENESS.reciprocalCompleteness.incomplete.cases} incomplete fragments, ${COMPLETENESS.reciprocalCompleteness.complete.supported}/${COMPLETENESS.reciprocalCompleteness.complete.cases} full paraphrases and ${COMPLETENESS.reciprocalCompleteness['complete-concise'].supported}/${COMPLETENESS.reciprocalCompleteness['complete-concise'].cases} valid concise answers. All other cases required self-check. Answers can paraphrase the focus; copying a focus word is insufficient. These saved results precede Round 4. New supported definition prompts ask for the core source clause; other references can still require full source meaning and abstain on valid concise answers.`)),
     h('div', { class: 'card' }, h('h2', {}, 'Historical Round 2: incomplete, mixed or over-long answers (separate challenge set)'),
       h('p', { class: 'small muted' }, `${CHALLENGE.n} extra cases written after an independent review found failures: ${CHALLENGE.balance.complete} complete answers, ${CHALLENGE.balance.incomplete} true-but-incomplete fragments, ${CHALLENGE.balance.mixed} true-start/false-ending answers, ${CHALLENGE.balance.contradiction} contradictions, ${CHALLENGE.balance.truncation} very long answers with a false ending. The set was frozen before the fixes and never used for tuning; the question's asked-about concept is supplied. It is separate from, and does not change, the held-out table above. Small, self-written, and the incomplete fragments are easy; treat as a regression suite, not proof.`),
-      h('p', { class: 'small' }, 'These saved results describe the previous literal-focus gate. The current reciprocal check re-ran this unchanged set: 0/40 non-complete answers accepted, 15/16 complete accepted, 25/56 self-checks. The historical output is preserved; these are small self-authored tests, not proof of reliable grading.'),
+      h('p', { class: 'small' }, 'These saved results describe the previous literal-focus gate. The earlier reciprocal check (before Round 4) re-ran this unchanged set: 0/40 non-complete answers accepted, 15/16 complete accepted, 25/56 self-checks. The historical output is preserved; these are small self-authored tests, not proof of reliable grading.'),
       h('table', {}, h('thead', {}, h('tr', {}, ['Historical checker', 'Non-complete answers wrongly accepted', 'Complete answers accepted', 'Abstained'].map((x) => h('th', {}, x)))),
         h('tbody', {}, CHALLENGE.systems.map((x) => h('tr', {}, h('td', {}, x.system), h('td', {}, x.falseAcceptAllNonComplete), h('td', {}, x.completeAccepted), h('td', {}, x.abstained)))))),
     h('div', { class: 'card' }, h('h2', {}, 'How every question is checked'),

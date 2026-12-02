@@ -2,7 +2,7 @@
 // Neural embeddings (optional) improve distractor choice; everything is then checked by the grounding verifier.
 import {
   normalizePassage, splitSentences, extractKeyTerms, findTerm, tokenize, stem, isContentWord,
-  hashString, rng, shuffle, stripDeterminer, contentStems, levenshtein,
+  hashString, rng, shuffle, contentStems, levenshtein,
 } from './text.js';
 import { isVerbOrModifier } from './lexicon.js';
 import { filterGrounded, cosine } from './grounding.js';
@@ -109,6 +109,32 @@ const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 function lookup(an, s) { return { start: s.start, end: s.end, text: s.text, sentenceIdx: s.idx }; }
 
+/** A narrow question contract: the answer is always an intact source clause, never an invented rubric. */
+export function explanationTask(sentence, fallbackFocus) {
+  const dependence = sentence.match(/^(?:The .+? says that )?(.+?) depends? on /);
+  if (dependence) {
+    const start = sentence.indexOf(dependence[1], dependence[0].startsWith('The ') && sentence.includes(' says that ') ? sentence.indexOf(' says that ') + 11 : 0);
+    return { prompt: `What does ${dependence[1].replace(/^The /, 'the ')} depend on, according to the source?`, focus: dependence[1], answer: sentence.slice(start) };
+  }
+  if (/energy is converted into /i.test(sentence)) return {
+    prompt: `${sentence.startsWith('During ') ? sentence.slice(0, sentence.indexOf(',')) + ', ' : ''}what energy conversion takes place, according to the source?`,
+    focus: 'energy', answer: sentence,
+  };
+  const definition = sentence.match(/^(?:The |A |An )?([A-Z][A-Za-z0-9' -]{1,45}?) (?:is|are) (?:a|an|the) /);
+  if (definition) {
+    // A comma-relative clause can contain the actual definition. Never trim it.
+    // A semicolon separates a complete definition from a separately stated detail.
+    const relative = sentence.indexOf(';');
+    const tail = relative < 0 ? '' : sentence.slice(relative);
+    const preserve = /\b(?:only|if|when|unless|except|without|not|never|must|requires?)\b/i.test(tail);
+    const answer = relative >= 0 && !preserve && contentStems(sentence.slice(0, relative)).length >= 4 ? sentence.slice(0, relative) : sentence;
+    const focus = definition[1].toLowerCase();
+    const prompt = answer !== sentence ? `Restate only the first source claim about “${focus}” (before the semicolon); the later claim is not required.` : `In your own words, define ${focus}.`;
+    return { prompt, focus, answer };
+  }
+  return { prompt: `Restate the source sentence about “${fallbackFocus}” in your own words, including its conditions and relationships.`, focus: fallbackFocus, answer: sentence };
+}
+
 /** Build one question of `type` from a scored sentence, or null. */
 function build(type, item, an, vecs, ctx) {
   const ans = pickAnswer(item, an, ctx.used);
@@ -134,19 +160,10 @@ function build(type, item, an, vecs, ctx) {
     return { ...base, termKey: ans.term.key, type: 'fill', prompt: blanked, answer: ans.surface, hint: `${ans.surface.length} letters, starts with "${ans.surface[0]}"` };
   }
   // explain
-  const def = s.text.match(/^(?:The |A |An )?([A-Z][A-Za-z0-9\-' ]{2,40}?) (is|are) (?=(?:the|a|an) )/);
-  let prompt, focus;
-  const defKey = def && stripDeterminer(def[1]).toLowerCase();
-  if (def && an.terms.some((t) => t.term.toLowerCase() === defKey)) {
-    focus = stripDeterminer(def[1]).replace(/^([A-Z])([a-z])/, (_, a, b) => a.toLowerCase() + b);
-    prompt = `In your own words: what ${def[2]} ${focus}?`;
-  } else {
-    focus = ans.surface;
-    prompt = `In your own words: what does the chapter say about "${focus}"?`;
-  }
-  const required = item.terms.map((t) => t.term).filter((t) => !findTerm(prompt, t) || t === focus);
-  const reqKeys = [...new Set(item.terms.filter((t) => t.term.toLowerCase() !== focus.toLowerCase()).map((t) => t.key))].slice(0, 5);
-  return { ...base, termKey: ans.term.key, type: 'explain', prompt, focus, answer: s.text, requiredKeys: reqKeys, answerSpan: [s.start, s.end] };
+  const task = explanationTask(s.text, ans.surface);
+  const start = s.start + s.text.indexOf(task.answer);
+  const reqKeys = [...new Set(item.terms.filter((t) => findTerm(task.answer, t.term) && t.term.toLowerCase() !== task.focus.toLowerCase()).map((t) => t.key))].slice(0, 5);
+  return { ...base, termKey: ans.term.key, type: 'explain', ...task, requiredKeys: reqKeys, answerSpan: [start, start + task.answer.length] };
 }
 
 /**

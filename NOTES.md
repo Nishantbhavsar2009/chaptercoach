@@ -31,3 +31,11 @@ Plan: #1 question-conditioned completeness gate (focus must be addressed else ne
 
 ## 2 Dec judge-panel pass (committed, pushed, deployed)
 - Instant sample (quick: true -> rules+lexical, no download), On-device AI status panel (#models-panel, paintModels), preloadAssessors (auto only if connectionLooksUnmetered). See IMPROVEMENTS_2DEC.md. Tests 77/77, e2e 21/21 live, workflow-e2e 11/11 local.
+
+
+## Checkpoint — Round 4 local follow-up (2 December 2026)
+- **Context:** current work is based on `9ec0fcc`; no commit, push or deployment is authorized or performed.
+- **Decisions:** keep thresholds/frozen sets unchanged; abstain on detected scientific meaning changes; use strict short/fill matching with explicit safe variants; no automatic quick-start transfers. Existing historical publication notes above describe earlier builds with unverified deployed identity.
+- **State:** added Motion explanation entry, revise-before-rating, no-download self-check and narrow source-clause tasks. Current evidence is separate from historical outputs; see docs/ROUND4_RESULTS.md and CODEX_CHANGES.md for final verification and risks.
+- **Open threads:** student pilot, independent science labels, physical-device cold/cached timings, video, eligibility/registrations and final published-build verification remain owner work.
+- **Watchout:** guards are limited; NLI can still reject a valid formula paraphrase. Increased abstention must be reported with false approvals. Browser/server sandbox permission failures do not prove a broken public demo.

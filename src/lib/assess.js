@@ -6,6 +6,7 @@
 import { tokenize, contentStems, hasNegation } from './text.js';
 import { cosine } from './grounding.js';
 import { withTimeout } from './async.js';
+import { scientificChange } from './science-safety.js';
 
 // Thresholds were chosen on benchmark/dev.json ONLY (see scripts/assess-eval.mjs) — never on heldout.json.
 export const THRESH = { contradiction: 0.5, entailment: 0.8, cos: 0.55, offTopicCos: 0.3, offTopicEntail: 0.3 };
@@ -73,14 +74,20 @@ function quantities(text) {
   const mentions = new Set();
   let match;
   while ((match = numbers.exec(text))) {
-    const unit = QUANTITY_UNIT.exec(text.slice(numbers.lastIndex));
-    mentions.add(`${Number(match[0].replaceAll(',', ''))}|${(unit?.[1] ?? '').toLowerCase().replace(/\s+/g, ' ').trim()}`);
+    const suffix = text.slice(numbers.lastIndex);
+    // Unknown unit spellings must not disappear into a bare matching number.
+    // A following prose word may also cause abstention; this is safer than guessing units.
+    const unit = QUANTITY_UNIT.exec(suffix) ?? /^\s*([A-Za-zµμΩ°][A-Za-zµμΩ°0-9²³^]*(?:\/\w+)?)/u.exec(suffix);
+    const rawUnit = (unit?.[1] ?? '').replace(/\s+/g, ' ').trim();
+    // Spelled-out names ignore case; SI symbols do not (Pa and pA differ).
+    const unitKey = rawUnit.length > 3 && /^[a-z]+(?: [a-z]+)*$/i.test(rawUnit) ? rawUnit.toLowerCase() : rawUnit;
+    mentions.add(`${Number(match[0].replaceAll(',', ''))}|${unitKey}`);
     if (unit) numbers.lastIndex += unit[0].length;
   }
   return mentions;
 }
 
-function quantitiesMatch(answer, reference) {
+export function quantitiesMatch(answer, reference) {
   const required = quantities(reference), actual = quantities(answer);
   return required.size === actual.size && [...required].every((mention) => actual.has(mention));
 }
@@ -97,6 +104,8 @@ export async function assessAnswer({ answer, reference, focus = '' }, { embedder
   const failure = (e, cos = null, missing = []) => done({ verdict: 'needs-check', mode: 'error', nli: null, cos, missing, negationMismatch, error: String(e?.message ?? e).slice(0, 120) });
   if (signal?.aborted) return failure(new Error('Answer check cancelled'));
   if (!quantitiesMatch(answer, reference)) return done({ verdict: 'needs-check', mode: 'quantities', nli: null, cos: null, missing: [], negationMismatch });
+  const scienceChange = scientificChange(reference, answer);
+  if (scienceChange) return done({ verdict: 'needs-check', mode: 'science-safety', scienceChange, nli: null, cos: null, missing: [], negationMismatch });
   if (tokenize(answer).length < 3) return done({ verdict: 'incomplete', mode: 'length', nli: null, cos: null, missing: [], negationMismatch });
 
   let cos = null, missing = [];

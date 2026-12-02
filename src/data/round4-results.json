@@ -1,0 +1,461 @@
+{
+  "description": "Round-4 developer-authored regression diagnostic; not independent labels, held-out validation, student evidence or browser timing",
+  "generatedAt": "2026-12-02T17:23:35.578Z",
+  "runtime": "Cached q8 MiniLM + DeBERTa NLI, Node CPU; remote models disabled",
+  "cases": 30,
+  "groups": {
+    "unsafe": {
+      "cases": 24,
+      "correct": 0,
+      "abstained": 24,
+      "rejected": 0
+    },
+    "valid": {
+      "cases": 5,
+      "correct": 4,
+      "abstained": 0,
+      "rejected": 1
+    },
+    "valid-concise": {
+      "cases": 1,
+      "correct": 1,
+      "abstained": 0,
+      "rejected": 0
+    }
+  },
+  "rows": [
+    {
+      "id": "force-torque",
+      "q": {
+        "type": "explain",
+        "focus": "meaning",
+        "answer": "The acceleration of an object depends on the net force acting on it and on its mass."
+      },
+      "response": "The acceleration of an object depends on the net torque acting on it and on its mass.",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "science-safety",
+      "ms": 3
+    },
+    {
+      "id": "product-sum",
+      "q": {
+        "type": "explain",
+        "focus": "meaning",
+        "answer": "Momentum is the product of the mass of an object and its velocity."
+      },
+      "response": "Momentum is the sum of the mass of an object and its velocity.",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "science-safety",
+      "ms": 0
+    },
+    {
+      "id": "chloride-chlorite",
+      "q": {
+        "type": "explain",
+        "focus": "meaning",
+        "answer": "Sodium chloride is common salt."
+      },
+      "response": "Sodium chlorite is common salt.",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "science-safety",
+      "ms": 0
+    },
+    {
+      "id": "operator",
+      "q": {
+        "type": "explain",
+        "focus": "meaning",
+        "answer": "Speed is distance divided by time."
+      },
+      "response": "Speed is distance multiplied by time.",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "science-safety",
+      "ms": 0
+    },
+    {
+      "id": "proportional-roles",
+      "q": {
+        "type": "explain",
+        "focus": "meaning",
+        "answer": "The acceleration is directly proportional to force and inversely proportional to mass."
+      },
+      "response": "The acceleration is inversely proportional to force and directly proportional to mass.",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "science-safety",
+      "ms": 0
+    },
+    {
+      "id": "formula",
+      "q": {
+        "type": "explain",
+        "focus": "meaning",
+        "answer": "Water is represented by H2O in this reaction."
+      },
+      "response": "Water is represented by H2O2 in this reaction.",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "science-safety",
+      "ms": 0
+    },
+    {
+      "id": "unfamiliar-near-copy",
+      "q": {
+        "type": "explain",
+        "focus": "meaning",
+        "answer": "Calcium sulphate is used in this preparation."
+      },
+      "response": "Calcium sulphite is used in this preparation.",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "science-safety",
+      "ms": 0
+    },
+    {
+      "id": "fill-number",
+      "q": {
+        "type": "fill",
+        "answer": "100 kg"
+      },
+      "response": "200 kg",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "strict-short",
+      "ms": null
+    },
+    {
+      "id": "fill-force-number",
+      "q": {
+        "type": "fill",
+        "answer": "10 newtons"
+      },
+      "response": "20 newtons",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "strict-short",
+      "ms": null
+    },
+    {
+      "id": "fill-chemical",
+      "q": {
+        "type": "fill",
+        "answer": "sodium chloride"
+      },
+      "response": "sodium chlorate",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "strict-short",
+      "ms": null
+    },
+    {
+      "id": "fill-acid",
+      "q": {
+        "type": "fill",
+        "answer": "acetic acid"
+      },
+      "response": "lactic acid",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "strict-short",
+      "ms": null
+    },
+    {
+      "id": "fill-unit",
+      "q": {
+        "type": "fill",
+        "answer": "10 m"
+      },
+      "response": "10 cm",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "strict-short",
+      "ms": null
+    },
+    {
+      "id": "fill-formula",
+      "q": {
+        "type": "fill",
+        "answer": "H2O"
+      },
+      "response": "H2O2",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "strict-short",
+      "ms": null
+    },
+    {
+      "id": "fill-element-case",
+      "q": {
+        "type": "fill",
+        "answer": "CO"
+      },
+      "response": "Co",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "strict-short",
+      "ms": null
+    },
+    {
+      "id": "fill-symbol",
+      "q": {
+        "type": "fill",
+        "answer": "x + y"
+      },
+      "response": "x - y",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "strict-short",
+      "ms": null
+    },
+    {
+      "id": "short-number",
+      "q": {
+        "type": "short",
+        "answer": "100 kg"
+      },
+      "response": "200 kg",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "strict-short",
+      "ms": null
+    },
+    {
+      "id": "short-force-number",
+      "q": {
+        "type": "short",
+        "answer": "10 newtons"
+      },
+      "response": "20 newtons",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "strict-short",
+      "ms": null
+    },
+    {
+      "id": "short-chemical",
+      "q": {
+        "type": "short",
+        "answer": "sodium chloride"
+      },
+      "response": "sodium chlorate",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "strict-short",
+      "ms": null
+    },
+    {
+      "id": "short-acid",
+      "q": {
+        "type": "short",
+        "answer": "acetic acid"
+      },
+      "response": "lactic acid",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "strict-short",
+      "ms": null
+    },
+    {
+      "id": "short-unit",
+      "q": {
+        "type": "short",
+        "answer": "10 m"
+      },
+      "response": "10 cm",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "strict-short",
+      "ms": null
+    },
+    {
+      "id": "short-formula",
+      "q": {
+        "type": "short",
+        "answer": "H2O"
+      },
+      "response": "H2O2",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "strict-short",
+      "ms": null
+    },
+    {
+      "id": "short-element-case",
+      "q": {
+        "type": "short",
+        "answer": "CO"
+      },
+      "response": "Co",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "strict-short",
+      "ms": null
+    },
+    {
+      "id": "short-symbol",
+      "q": {
+        "type": "short",
+        "answer": "x + y"
+      },
+      "response": "x - y",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "strict-short",
+      "ms": null
+    },
+    {
+      "id": "ordinary-paraphrase",
+      "q": {
+        "type": "explain",
+        "focus": "meaning",
+        "answer": "Condensation occurs when water vapour cools and forms droplets of liquid water."
+      },
+      "response": "Cooling turns water in its gaseous state back into small liquid drops.",
+      "label": "valid",
+      "result": "correct",
+      "mode": "neural",
+      "ms": 204
+    },
+    {
+      "id": "formula-aliases",
+      "q": {
+        "type": "explain",
+        "focus": "meaning",
+        "answer": "Plants use carbon dioxide and water in photosynthesis."
+      },
+      "response": "Photosynthesis in plants uses CO2 and H2O.",
+      "label": "valid",
+      "result": "wrong",
+      "mode": "neural",
+      "ms": 79
+    },
+    {
+      "id": "operation-paraphrase",
+      "q": {
+        "type": "explain",
+        "focus": "meaning",
+        "answer": "Momentum is the product of mass and velocity."
+      },
+      "response": "Momentum equals mass multiplied by velocity.",
+      "label": "valid",
+      "result": "correct",
+      "mode": "neural",
+      "ms": 155
+    },
+    {
+      "id": "net-force-alias",
+      "q": {
+        "type": "explain",
+        "focus": "meaning",
+        "answer": "The object accelerates because a net force acts on it."
+      },
+      "response": "A resultant force causes the object to accelerate.",
+      "label": "valid",
+      "result": "correct",
+      "mode": "neural",
+      "ms": 165
+    },
+    {
+      "id": "focused-definition",
+      "q": {
+        "type": "explain",
+        "prompt": "Restate only the first source claim about “osmosis” (before the semicolon); the later claim is not required.",
+        "focus": "osmosis",
+        "answer": "Osmosis is the movement of water through a selectively permeable membrane"
+      },
+      "response": "Osmosis is the movement of water through a selectively permeable membrane.",
+      "label": "valid-concise",
+      "result": "correct",
+      "mode": "neural",
+      "ms": 188
+    },
+    {
+      "id": "generated-motion-torque",
+      "q": {
+        "difficulty": 1,
+        "evidence": {
+          "start": 732,
+          "end": 851,
+          "text": "The second law of motion says that the acceleration of an object depends on the net force acting on it and on its mass.",
+          "sentenceIdx": 8
+        },
+        "answerSpan": [
+          767,
+          851
+        ],
+        "source": "motion",
+        "termKey": "force",
+        "type": "explain",
+        "prompt": "What does the acceleration of an object depend on, according to the source?",
+        "focus": "the acceleration of an object",
+        "answer": "the acceleration of an object depends on the net force acting on it and on its mass.",
+        "requiredKeys": [
+          "force",
+          "object",
+          "mass",
+          "acceler",
+          "net force"
+        ],
+        "id": "q17r84pj",
+        "engine": "rules+lexical",
+        "grounding": {
+          "ok": true,
+          "answerCoverage": 1,
+          "overlap": 1,
+          "cos": null
+        }
+      },
+      "response": "the acceleration of an object depends on the net torque acting on it and on its mass.",
+      "label": "unsafe",
+      "result": "check",
+      "mode": "science-safety",
+      "ms": 0
+    },
+    {
+      "id": "generated-motion-corrected",
+      "q": {
+        "difficulty": 1,
+        "evidence": {
+          "start": 732,
+          "end": 851,
+          "text": "The second law of motion says that the acceleration of an object depends on the net force acting on it and on its mass.",
+          "sentenceIdx": 8
+        },
+        "answerSpan": [
+          767,
+          851
+        ],
+        "source": "motion",
+        "termKey": "force",
+        "type": "explain",
+        "prompt": "What does the acceleration of an object depend on, according to the source?",
+        "focus": "the acceleration of an object",
+        "answer": "the acceleration of an object depends on the net force acting on it and on its mass.",
+        "requiredKeys": [
+          "force",
+          "object",
+          "mass",
+          "acceler",
+          "net force"
+        ],
+        "id": "q17r84pj",
+        "engine": "rules+lexical",
+        "grounding": {
+          "ok": true,
+          "answerCoverage": 1,
+          "overlap": 1,
+          "cos": null
+        }
+      },
+      "response": "the acceleration of an object depends on the net force acting on it and on its mass.",
+      "label": "valid",
+      "result": "correct",
+      "mode": "neural",
+      "ms": 230
+    }
+  ]
+}

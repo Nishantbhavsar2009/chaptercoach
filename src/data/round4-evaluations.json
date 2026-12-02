@@ -1,0 +1,120 @@
+{
+  "description": "Round-4 current code on unchanged frozen sets; separate report preserves historical outputs. Cached q8 models only, Node CPU, remote model access disabled. Self-authored sets; no independent labels, student outcomes or browser startup measurements.",
+  "sourceConsistency": {
+    "set": "heldout",
+    "n": 72,
+    "balance": {
+      "correct": 24,
+      "contradiction": 24,
+      "wrong": 24
+    },
+    "thresholds": {
+      "contradiction": 0.5,
+      "entailment": 0.8,
+      "cos": 0.55,
+      "offTopicCos": 0.3,
+      "offTopicEntail": 0.3
+    },
+    "models": {
+      "embed": "Xenova/all-MiniLM-L6-v2",
+      "nli": "Xenova/nli-deberta-v3-xsmall"
+    },
+    "runtime": "Node (onnxruntime WASM/CPU), q8",
+    "latencyMs": {
+      "median": 84,
+      "p95": 175,
+      "max": 188
+    },
+    "loadMs": {
+      "embed": 233,
+      "nli": 828
+    },
+    "systems": [
+      {
+        "system": "Lexical baseline (original marker, no model)",
+        "falseAcceptContradiction": "58% (14/24, 95% CI 39-76%)",
+        "falseAcceptWrong": "0% (0/24, 95% CI 0-14%)",
+        "paraphraseAcceptance": "13% (3/24, 95% CI 4-31%)",
+        "abstention": "0% (never abstains)",
+        "abstentionOnParaphrases": "0%",
+        "contradictionsExplicitlyFlagged": "n/a"
+      },
+      {
+        "system": "Original marker + MiniLM similarity",
+        "falseAcceptContradiction": "92% (22/24, 95% CI 74-98%)",
+        "falseAcceptWrong": "25% (6/24, 95% CI 12-45%)",
+        "paraphraseAcceptance": "88% (21/24, 95% CI 69-96%)",
+        "abstention": "0% (never abstains)",
+        "abstentionOnParaphrases": "0%",
+        "contradictionsExplicitlyFlagged": "n/a"
+      },
+      {
+        "system": "NEW: MiniLM + NLI, conservative",
+        "falseAcceptContradiction": "0% (0/24, 95% CI 0-14%)",
+        "falseAcceptWrong": "0% (0/24, 95% CI 0-14%)",
+        "paraphraseAcceptance": "71% (17/24, 95% CI 51-85%)",
+        "abstention": "17% (12/72, 95% CI 10-27%)",
+        "abstentionOnParaphrases": "29% (7/24, 95% CI 15-49%)",
+        "contradictionsExplicitlyFlagged": "96% (23/24, 95% CI 80-99%)"
+      }
+    ],
+    "generatedAt": "2026-12-02T17:23:43.207Z"
+  },
+  "challenge": {
+    "n": 56,
+    "balance": {
+      "complete": 16,
+      "incomplete": 16,
+      "mixed": 8,
+      "contradiction": 8,
+      "truncation": 8
+    },
+    "systems": [
+      {
+        "system": "Lexical baseline (original marker, no model)",
+        "falseAccept_incomplete": "0% (0/16, 95% CI 0-19%)",
+        "falseAccept_mixed": "100% (8/8, 95% CI 68-100%)",
+        "falseAccept_contradiction": "50% (4/8, 95% CI 22-78%)",
+        "falseAccept_truncation": "100% (8/8, 95% CI 68-100%)",
+        "falseAcceptAllNonComplete": "50% (20/40, 95% CI 35-65%)",
+        "completeAccepted": "56% (9/16, 95% CI 33-77%)",
+        "abstained": "0%",
+        "abstainedOnComplete": "0%"
+      },
+      {
+        "system": "Original marker + MiniLM similarity",
+        "falseAccept_incomplete": "0% (0/16, 95% CI 0-19%)",
+        "falseAccept_mixed": "100% (8/8, 95% CI 68-100%)",
+        "falseAccept_contradiction": "88% (7/8, 95% CI 53-98%)",
+        "falseAccept_truncation": "100% (8/8, 95% CI 68-100%)",
+        "falseAcceptAllNonComplete": "58% (23/40, 95% CI 42-71%)",
+        "completeAccepted": "100% (16/16, 95% CI 81-100%)",
+        "abstained": "0%",
+        "abstainedOnComplete": "0%"
+      },
+      {
+        "system": "Round-1 system (NLI+MiniLM, no completeness gate, truncating)",
+        "falseAccept_incomplete": "6% (1/16, 95% CI 1-28%)",
+        "falseAccept_mixed": "0% (0/8, 95% CI 0-32%)",
+        "falseAccept_contradiction": "0% (0/8, 95% CI 0-32%)",
+        "falseAccept_truncation": "38% (3/8, 95% CI 14-69%)",
+        "falseAcceptAllNonComplete": "10% (4/40, 95% CI 4-23%)",
+        "completeAccepted": "100% (16/16, 95% CI 81-100%)",
+        "abstained": "38% (21/56, 95% CI 26-51%)",
+        "abstainedOnComplete": "0% (0/16, 95% CI 0-19%)"
+      },
+      {
+        "system": "Current system (reciprocal completeness, overflow abstention)",
+        "falseAccept_incomplete": "0% (0/16, 95% CI 0-19%)",
+        "falseAccept_mixed": "0% (0/8, 95% CI 0-32%)",
+        "falseAccept_contradiction": "0% (0/8, 95% CI 0-32%)",
+        "falseAccept_truncation": "0% (0/8, 95% CI 0-32%)",
+        "falseAcceptAllNonComplete": "0% (0/40, 95% CI 0-9%)",
+        "completeAccepted": "94% (15/16, 95% CI 72-99%)",
+        "abstained": "46% (26/56, 95% CI 34-59%)",
+        "abstainedOnComplete": "6% (1/16, 95% CI 1-28%)"
+      }
+    ],
+    "generatedAt": "2026-12-02T17:23:50.219Z"
+  }
+}

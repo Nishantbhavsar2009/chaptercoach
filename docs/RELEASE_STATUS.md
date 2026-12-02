@@ -1,0 +1,15 @@
+# Release evidence — 2 December 2026
+
+The current Round-4 workspace is **local only**, based on commit `9ec0fcc` (2 December 2026, 19:48 IST). No commit, push or deployment was performed in this pass. The public URL is https://chaptercoach.vercel.app, but parity with these changes is unverified.
+
+| Record | Identifiable source | What is established |
+|---|---|---|
+| Earlier Codex fixes | `824a6a0`, 2 December 2026, 14:49 IST | Local git records the fixes; the old “not deployed” wording referred to that work at the time |
+| Later instant-start/status-panel work | `39f46f7` (feature), `eb970e5` (tests), `9c562da` (docs), 2 December 2026, 19:45–19:48 IST | Local git records the changes. IMPROVEMENTS_2DEC.md reports publication and 21/21 live browser checks, but records no deployment ID or exact published commit |
+| Round-4 fixes | Uncommitted workspace on `9ec0fcc`; docs/ROUND4_PLAN.md | Local automated verification only; see CODEX_CHANGES.md |
+
+**Published build identity remains unknown.** A read-only fetch of the public URL failed in this environment on 2 December 2026. This does not establish that the site is down. No trustworthy deployment metadata tying a published artifact to a commit/build was available. The earlier deployment report is historical developer evidence, not independent proof of current live behavior.
+
+Screenshots in `docs/screenshots/` predate Round 4. Their exact capture build IDs were not recorded; the quick-start image is associated with the later 2 December feature pass, and the other images with earlier work. Historical 80 ms instant-start, 17 s cold desktop, 21/21 smoke and 11/11 workflow numbers must not be described as current/physical-device results.
+
+Before submission, the owner must record one exact **published commit SHA + deployment ID/immutable URL**, then verify that same artifact's sample → explanation → source correction → explicit rating → next-review journey on laptop and a modest phone. Record cold transfer separately from cached inference, plus cancellation/self-check, source highlighting and narrow-screen behavior. Only then update the write-up's live assertions. Publication requires separate authorization; registration and submission remain owner actions.

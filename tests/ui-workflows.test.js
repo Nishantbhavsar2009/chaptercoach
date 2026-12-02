@@ -160,7 +160,7 @@ test('chapter, progress and trust tables have keyboard-focusable labelled scroll
 test('Trust separates the current completeness diagnostic from preserved historical results', async () => {
   const completeness = JSON.parse(await readFile(new URL('../src/data/completeness-results.json', import.meta.url), 'utf8'));
   const app = await launchApp(); await app.click('Trust & method');
-  const current = app.find('h2', 'Current completeness check: separate diagnostic cases').parentNode;
+  const current = app.find('h2', 'Earlier reciprocal check: separate diagnostic cases').parentNode;
   const historical = app.find('h2', /^Historical Round 2:/).parentNode;
   assert.notEqual(current, historical);
   assert.match(current.textContent, new RegExp(`${completeness.cases} developer-authored regression cases`));
@@ -289,7 +289,7 @@ test('instant sample start shows questions with no model download, and the AI st
   let embeddingLoads = 0, nliLoads = 0;
   const app = await launchApp({ loadEmbedder: async () => { embeddingLoads++; return { embed: async (items) => items.map(() => [1, 0]) }; }, loadNLI: async () => { nliLoads++; return { classify: async () => [{ entailment: 0.98, contradiction: 0.01, neutral: 0.01 }] }; } });
   assert.match(app.text(), /See it work in 10 seconds/);
-  await app.click('▶ Start the Photosynthesis sample (instant, no download)'); await app.settle();
+  await app.click('▶ Start the Photosynthesis sample (start instantly; AI downloads separately (~110 MB))'); await app.settle();
   assert.match(app.text(), /Question 1 of/);
   assert.match(app.text(), /Instant start/);
   assert.match(app.text(), /On-device AI status/);
@@ -297,4 +297,77 @@ test('instant sample start shows questions with no model download, and the AI st
   assert.equal(nliLoads, 0, 'quick start must not auto-download the NLI model without an unmetered connection');
   await app.click('Load the AI answer checker now (~110 MB, once)'); await app.settle();
   assert.equal(embeddingLoads, 1); assert.equal(nliLoads, 1);
+});
+
+for (const connection of [{ type: 'wifi' }, { type: 'ethernet' }, { effectiveType: '4g' }, { saveData: true, type: 'wifi' }]) {
+  test(`quick start waits for download choice on ${JSON.stringify(connection)}`, async () => {
+    let loads = 0;
+    const app = await launchApp({ connection, loadEmbedder: async () => { loads++; return null; }, loadNLI: async () => { loads++; return null; } });
+    await app.click(/Start the Photosynthesis sample/); await app.settle();
+    assert.equal(loads, 0);
+    assert.match(app.text(), /downloads separately/);
+    await app.click('Load the AI answer checker now (~110 MB, once)'); await app.settle();
+    assert.equal(loads, 2);
+  });
+}
+
+test('a source correction can be revised before explicit recall rating, without a second download', async () => {
+  const saved = savedChapter();
+  const q = saved.chapters[0].questions[0];
+  q.answer = 'Momentum is the product of mass and velocity.';
+  q.focus = 'momentum'; q.prompt = 'How is momentum related to mass and velocity?';
+  saved.chapters[0].text = q.answer; q.evidence.text = q.answer; q.evidence.end = q.answer.length;
+  let loads = 0;
+  const app = await launchApp({ saved, loadNLI: async () => { loads++; return { classify: async (pairs) => pairs.map(() => ({ entailment: .98, contradiction: .01, neutral: .01 })) }; } });
+  await app.click('2 · Practice');
+  await app.input('resp', q.answer.replace('product', 'sum')); await app.click('Check answer'); await app.settle();
+  assert.match(app.text(), /Needs checking/); assert.equal(reviews(app), 0);
+  await app.click('Revise explanation');
+  assert.equal(app.document.getElementById('resp').value, q.answer.replace('product', 'sum'));
+  await app.input('resp', q.answer); await app.click('Check answer'); await app.settle();
+  assert.match(app.text(), /Correct ✓/); assert.equal(reviews(app), 0); assert.equal(loads, 1);
+  await app.click('Good'); assert.equal(reviews(app), 1); assert.match(app.text(), /next review in 1 day/);
+});
+
+test('explanation self-check can bypass all model downloads and still needs a recall rating', async () => {
+  let loads = 0;
+  const app = await launchApp({ saved: savedChapter(), loadNLI: async () => { loads++; return null; }, loadEmbedder: async () => { loads++; return null; } });
+  await app.click('2 · Practice'); await app.input('resp', reference);
+  await app.click('Self-check without download'); await app.settle();
+  assert.equal(loads, 0); assert.match(app.text(), /Needs checking/); assert.equal(reviews(app), 0);
+  await app.click('I had it'); assert.equal(reviews(app), 1);
+});
+
+test('Motion explanation entry opens a normal source-backed card without loading models', async () => {
+  let loads = 0;
+  const app = await launchApp({ loadNLI: async () => { loads++; return null; }, loadEmbedder: async () => { loads++; return null; } });
+  await app.click('Try a Motion explanation (instant practice)'); await app.settle();
+  assert.equal(loads, 0); assert.match(app.text(), /What does the acceleration of an object depend on/);
+  assert.match(app.text(), /Source sentence is highlighted|source sentence is highlighted/);
+  const chapter = app.store.load().chapters[0];
+  assert.equal(chapter.id, 'motion');
+  assert.ok(chapter.questions.length > 1, 'the entry uses the normal generated practice set');
+  assert.equal(reviews(app), 0);
+});
+
+
+test('current evidence panel reports false rejection and abstention separately from historical results', async () => {
+  const app = await launchApp(); await app.click('Trust & method');
+  const panel = app.find('h2', 'Current local evidence — Round 4').parentNode;
+  assert.match(panel.textContent, /0\/24 unsafe answers approved/);
+  assert.match(panel.textContent, /4\/5 accepted, 0 self-checks, 1 falsely rejected/);
+  assert.match(panel.textContent, /17\/24/);
+  assert.match(panel.textContent, /not independent validation/);
+  assert.match(panel.textContent, /No student trial or physical-device timing/);
+});
+
+test('rating a corrected Motion answer immediately shows its next review while practice continues', async () => {
+  const app = await launchApp(); await app.click('Try a Motion explanation (instant practice)'); await app.settle();
+  await app.input('resp', 'Acceleration depends on net torque and mass.'); await app.click('Self-check without download');
+  assert.match(app.text(), /Meaning requested by this question/);
+  await app.click('Revise explanation'); await app.input('resp', 'Acceleration depends on net force and mass.');
+  await app.click('Self-check without download'); await app.click('I had it');
+  assert.equal(reviews(app), 1); assert.match(app.text(), /Question 2 of/);
+  assert.match(app.text(), /Next review for this card: in 1 day/);
+  assert.match(app.text(), /source was shown/);
 });

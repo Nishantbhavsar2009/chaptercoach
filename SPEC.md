@@ -4,9 +4,7 @@
 **Slug:** teens-in-ai · **Build window:** 7–10 Dec 2026 (finish well before 10 Dec 23:59 IST)
 
 ## Problem
-Students revise by re-reading, which feels productive but is not. Good practice questions and spaced
-repetition exist (Anki, quiz apps) but making cards from *your own* textbook chapter is slow, hosted AI
-tools need accounts/keys (many forbid under-18s), and AI-written questions can be wrong with no way to check.
+Students need practice from their own textbook sections. Preparing cards takes effort; a source-linked practice loop can make the task easier to inspect. This prototype tests that workflow without an account or API key. Preparation-time benefits and learning outcomes have not been measured.
 
 ## Target user
 A school student (e.g. an Indian Class 9-12 science student, but any syllabus) with a textbook chapter and a
@@ -27,7 +25,7 @@ Choose an English factual sample, answer an explanation, compare with its highli
 | Runs fully in the browser; progress only in localStorage; no accounts, no keys | Access, privacy, under-18 friendly |
 
 ## AI (core, keyless, in-browser) — updated after Codex review (55/100)
-**Primary AI interaction:** source-backed explanation assessment: NLI + MiniLM, with reciprocal support of required source meaning for focused questions and self-check on uncertainty or changed quantities/units. Evaluated on frozen source-consistency/challenge sets and separate developer diagnostics (see README); these do not validate completeness grading or learning outcomes. Official judging weights: AI Use & Ethics 25, Social Impact 25, Coding 20, UX & Accessibility 15, Creativity 15.
+**Primary AI interaction:** source-backed explanation assessment: NLI + MiniLM, with reciprocal support of required source meaning for focused questions and self-check on uncertainty or detected quantity/unit/scientific meaning changes. It remains fallible; see docs/ROUND4_RESULTS.md. Evaluated on frozen source-consistency/challenge sets and separate developer diagnostics (see README); these do not validate completeness grading or learning outcomes. Official judging weights: AI Use & Ethics 25, Social Impact 25, Coding 20, UX & Accessibility 15, Creativity 15.
 
 1. **Engine A — WebLLM (WebGPU)**: Llama-3.2-1B-Instruct (q4f16) generates questions as JSON from numbered sentences. Opt-in download (~0.7-0.9 GB, cached).
 2. **Engine B — deterministic + optional neural embeddings**: sentence selection, key-term extraction, cloze/MCQ construction; distractors and
