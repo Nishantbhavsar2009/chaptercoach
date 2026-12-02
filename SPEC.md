@@ -12,15 +12,13 @@ tools need accounts/keys (many forbid under-18s), and AI-written questions can b
 A school student (e.g. an Indian Class 9-12 science student, but any syllabus) with a textbook chapter and a
 phone/laptop, possibly on a poor connection, who wants "what should I revise today?" without an account.
 
-## The one wow moment (<30 s)
-Click a bundled sample chapter (or snap a photo of a page -> OCR) -> ~10 graded questions appear in seconds, and
-every question shows its **source sentence highlighted in the chapter**, with a live "10/10 grounded" badge.
-Answer, get marked, and see the SM-2 schedule + a retention forecast update.
+## The demo target (30 seconds after models are ready, not a cold-start promise)
+Choose an English factual sample, answer an explanation, compare with its highlighted source and explicitly rate recall to update the SM-2 schedule. First use downloads ~110 MB; cancel/retry and reduced assistance are available. Real phone and fresh-browser timing remains unverified for the follow-up.
 
-## Features -> why it matters (no published criteria; organisers stress "actionable, measurable, practical")
+## Features -> why it matters (official weights below)
 | Feature | Maps to |
 |---|---|
-| Paste text / photo OCR (tesseract.js) -> questions | Practical, access (any chapter, any syllabus) |
+| Paste English factual text / photo OCR (tesseract.js) -> questions | Practical, access within supported sections |
 | MCQ + fill-in + explain questions, difficulty-graded | Actionable |
 | Source sentence highlighted for every question; ungrounded questions dropped | Trust, AI safety; Measurable |
 | SM-2 spaced repetition, "due today" queue | Actionable |
@@ -29,12 +27,12 @@ Answer, get marked, and see the SM-2 schedule + a retention forecast update.
 | Runs fully in the browser; progress only in localStorage; no accounts, no keys | Access, privacy, under-18 friendly |
 
 ## AI (core, keyless, in-browser) — updated after Codex review (55/100)
-**Primary AI interaction:** source-backed semantic answer assessment: NLI (Xenova/nli-deberta-v3-xsmall) + MiniLM against the source sentence, conservative combination, "needs checking" when unsure; validated on a frozen held-out benchmark (benchmark/heldout.json). Official judging weights: AI Use & Ethics 25, Social Impact 25, Coding 20, UX & Accessibility 15, Creativity 15.
+**Primary AI interaction:** source-backed explanation assessment: NLI + MiniLM, with reciprocal support of required source meaning for focused questions and self-check on uncertainty or changed quantities/units. Evaluated on frozen source-consistency/challenge sets and separate developer diagnostics (see README); these do not validate completeness grading or learning outcomes. Official judging weights: AI Use & Ethics 25, Social Impact 25, Coding 20, UX & Accessibility 15, Creativity 15.
 
 1. **Engine A — WebLLM (WebGPU)**: Llama-3.2-1B-Instruct (q4f16) generates questions as JSON from numbered sentences. Opt-in download (~0.7-0.9 GB, cached).
-2. **Engine B — deterministic + neural embeddings (always works)**: sentence selection, key-term extraction, cloze/MCQ construction; distractors and
+2. **Engine B — deterministic + optional neural embeddings**: sentence selection, key-term extraction, cloze/MCQ construction; distractors and
    grounding/marking use `all-MiniLM-L6-v2` embeddings via transformers.js (WASM, ~23 MB). Lexical fallback if the model cannot load.
-3. **Grounding verifier** (shared): every question from either engine must map to a source span whose text contains/entails the answer; otherwise dropped & counted.
+3. **Span/overlap verifier** (shared): generated questions must map to real source spans containing their answers and meeting overlap/similarity controls. This does not establish semantic consistency. Imported questions have located spans but are labelled unchecked.
 4. **OCR**: tesseract.js (WASM) for photos.
 UI always states which engine produced the questions.
 

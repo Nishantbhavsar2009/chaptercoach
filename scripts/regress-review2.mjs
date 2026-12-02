@@ -7,7 +7,10 @@ const q = { type: 'explain', focus: 'carbon dioxide', answer: 'A plant needs thr
 const inertia = { type: 'explain', focus: 'inertia', answer: 'Inertia is the tendency of an object to resist any change in its state of motion.' };
 const cases = [
   [q, 'A plant needs sunlight.', 'check'], [q, 'Plants need raw materials for photosynthesis.', 'check'],
-  [q, 'Carbon dioxide is one of the three raw materials a plant needs for photosynthesis.', 'correct'],
+  // Valid concise answers may need self-check because the full source meaning includes the other materials.
+  [q, 'Carbon dioxide is one of the three raw materials a plant needs for photosynthesis.', 'check'],
+  [q, 'A plant needs carbon dioxide, water and sunlight for photosynthesis.', 'check'],
+  [q, 'Plants require carbon dioxide, water and sunlight to carry out photosynthesis.', 'correct'],
   [q, (q.answer + ' ').repeat(15) + ' Carbon dioxide prevents photosynthesis and sunlight kills every green plant.', 'check'],
   [inertia, 'Inertia is not the tendency of an object to resist any change in its state of motion.', 'wrong'],
   [{ type: 'fill', answer: 'carbon dioxide' }, "isn't carbon dioxide", 'wrong'], [{ type: 'fill', answer: 'carbon dioxide' }, 'carbon dioxide or oxygen', 'wrong'],

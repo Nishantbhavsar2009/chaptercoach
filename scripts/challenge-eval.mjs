@@ -50,7 +50,7 @@ const out = {
     sys('Lexical baseline (original marker, no model)', (r) => r.lex),
     sys('Original marker + MiniLM similarity', (r) => r.lexE),
     sys('Round-1 system (NLI+MiniLM, no completeness gate, truncating)', (r) => r.r1 === 'supported', (r) => r.r1 === 'needs-check'),
-    sys('Round-2 system (+ focus gate, overflow abstention)', (r) => r.r2 === 'supported', (r) => r.r2 === 'needs-check'),
+    sys('Current system (reciprocal completeness, overflow abstention)', (r) => r.r2 === 'supported', (r) => r.r2 === 'needs-check'),
   ],
   generatedAt: new Date().toISOString(),
 };

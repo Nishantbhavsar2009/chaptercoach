@@ -52,10 +52,11 @@ const q1 = { type: 'explain', focus: 'carbon dioxide', answer: 'A plant needs th
 test('supported-but-incomplete answers (do not address the asked concept) need checking, not full credit', async () => {
   const strong = { contradiction: 0.0, entailment: 0.97, neutral: 0.03 };
   for (const a of ['A plant needs sunlight.', 'Plants need raw materials for photosynthesis.']) {
-    const m = await markAnswer(q1, a, { nli: nliOf(strong), embedder: emb });
-    assert.equal(m.result, 'check', a); assert.match(m.note, /does not address/);
+    const directional = { classify: async ([[premise]]) => [premise === q1.answer ? strong : { contradiction: 0.01, entailment: 0.1, neutral: 0.89 }] };
+    const m = await markAnswer(q1, a, { nli: directional, embedder: emb });
+    assert.equal(m.result, 'check', a); assert.match(m.note, /could not confirm the required meaning/);
   }
-  assert.equal((await markAnswer(q1, 'Carbon dioxide is one of three things a plant needs.', { nli: nliOf(strong), embedder: emb })).result, 'correct');
+  assert.equal((await markAnswer(q1, 'Plants need water, sunlight and carbon dioxide for photosynthesis.', { nli: nliOf(strong), embedder: emb })).result, 'correct');
 });
 test('answers longer than the NLI window are never confirmed (no silent truncation)', async () => {
   const m = await markAnswer(q1, q1.answer + ' Carbon dioxide prevents photosynthesis.', { nli: nliOf({ tooLong: true, tokens: 400 }), embedder: emb });
@@ -65,4 +66,11 @@ test('inference errors degrade to self-check instead of throwing', async () => {
   const boom = { classify: async () => { throw new Error('Inference failed'); } };
   const m = await markAnswer(q1, 'Carbon dioxide is one of three things a plant needs.', { nli: boom, embedder: emb });
   assert.equal(m.result, 'check'); assert.equal(m.assessment.mode, 'error');
+});
+
+test('quantity self-check explains the unit-conversion limit rather than rejecting a valid conversion', async () => {
+  const q = { type: 'explain', focus: 'speed', answer: 'The speed of the car is 10 metres per second.' };
+  const m = await markAnswer(q, 'The speed of the car is 36 kilometres per hour.', { nli: nliOf({ contradiction: .99, entailment: .005, neutral: .005 }) });
+  assert.equal(m.result, 'check');
+  assert.match(m.note, /cannot verify arithmetic or unit conversions/);
 });

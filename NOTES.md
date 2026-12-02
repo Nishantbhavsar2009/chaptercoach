@@ -21,3 +21,10 @@ Plan: #1 question-conditioned completeness gate (focus must be addressed else ne
 - ROUND 2 DONE: focus/completeness gate, overflow abstention (256-token NLI window, 600-char input cap), fill-in contractions/alternatives/hedges, inference try/catch+timeouts, import validation (parseImport/applyImport, confirm, answer/index consistency, truthful chip), stats single object (combineStats), Enter key for 'check', lab chip colours, trust note, disputes log, 30-s contradiction demo button, docs/STUDENT_TRIAL.md (protocol only; NO trial run).
 - Numbers: heldout unchanged (0/24, 0/24, 18/24 paraphrases, 10/72 abstain); challenge set (frozen 6c33b48, 56 cases): round-2 0/40 non-complete accepted, 16/16 complete, 43% abstain; round-1 emulation 4/40. Span check 39/40, 126/126. 28 unit tests, e2e 17/17 local.
 - Real-model regression: node scripts/regress-review2.mjs (all pass).
+
+## Codex follow-up — 2 December 2026 (local only)
+- Plan pre-approved by orchestrator and written to docs/CODEX_PLAN.md. Full changes, verification and owner actions: CODEX_CHANGES.md.
+- Semantic reciprocal completeness replaces literal-focus grading; changed quantities/units self-check; bounded async cancellation/retry; native ratings; reserved/duplicate import IDs and preview counts fixed; scrollable Trust tables; historical/current claims separated.
+- Final npm test: 76/76; production build passed. Real cached-model checks and frozen hashes passed; no frozen sets or historical outputs edited. Separate new diagnostic sets/results are developer-authored regression evidence only.
+- Chromium launch blocked by macOS permission; 24 actual-entrypoint Node UI integration tests pass but do not establish native browser/phone behavior. New opt-in workflow-e2e script remains to run outside sandbox.
+- No commit, push or deploy. Previous DONE/deployed/e2e notes above describe historical builds, not this follow-up. Still owner: student trial, independent labels, physical-device cold/cached journey, final live verification, real photo/video, eligibility and submission.

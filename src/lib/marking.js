@@ -9,7 +9,7 @@ import { cosine } from './grounding.js';
 import { assessAnswer, THRESH } from './assess.js';
 
 /** @returns {Promise<{result:'correct'|'partial'|'wrong'|'check', score:number, note:string, assessment?:object}>} */
-export async function markAnswer(q, response, { embedder = null, nli = null } = {}) {
+export async function markAnswer(q, response, { embedder = null, nli = null, signal, timeoutMs } = {}) {
   if (q.type === 'mcq') {
     const ok = response === q.answerIndex;
     return { result: ok ? 'correct' : 'wrong', score: ok ? 1 : 0, note: ok ? '' : `Correct answer: ${q.options[q.answerIndex]}` };
@@ -29,8 +29,8 @@ export async function markAnswer(q, response, { embedder = null, nli = null } = 
   }
 
   // explain
-  const a = await assessAnswer({ answer: text, reference: q.answer, focus: q.focus ?? '' }, { embedder, nli });
-  const pending = a.mode === 'error' ? 'The answer check failed to run, so please self-check: compare with the source and rate yourself.' : a.mode === 'too-long' ? 'Your answer is too long to check reliably. Shorten it to a sentence or two, or compare with the source and rate yourself.' : a.focusMissing ? `What you wrote follows from the source but does not address “${q.focus}”. Compare with the source and rate yourself.` : nli ? 'Not sure: the checker could not confirm or reject this. Compare with the source and rate yourself.' : 'Free-text answers are self-checked in this mode (the answer-checking model is not loaded). Compare with the source and rate yourself.';
+  const a = await assessAnswer({ answer: text, reference: q.answer, focus: q.focus ?? '' }, { embedder, nli, signal, timeoutMs });
+  const pending = a.mode === 'error' ? 'The answer check failed to run, so please self-check: compare with the source and rate yourself.' : a.mode === 'quantities' ? 'The quantities or units differ from the source. This checker cannot verify arithmetic or unit conversions: compare with the source and rate yourself.' : a.mode === 'too-long' ? 'Your answer is too long to check reliably. Shorten it to a sentence or two, or compare with the source and rate yourself.' : a.focusMissing ? `The checker could not confirm the required meaning about “${q.focus}”. Your answer may be incomplete or a valid concise paraphrase. Compare with the source and rate yourself.` : nli ? 'Not sure: the checker could not confirm or reject this. Compare with the source and rate yourself.' : 'Free-text answers are self-checked in this mode (the answer-checking model is not loaded). Compare with the source and rate yourself.';
   const map = { supported: ['correct', 1, 'Matches the source sentence (checked by an on-device NLI model).'], contradicted: ['wrong', 0, 'This contradicts the source sentence.'],
     incomplete: ['wrong', 0, a.missing.length ? `Missing: ${a.missing.slice(0, 2).join('; ')}` : 'This does not address the source sentence.'],
     'needs-check': ['check', 0.5, pending] }[a.verdict];

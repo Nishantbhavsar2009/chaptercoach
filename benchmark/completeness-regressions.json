@@ -1,0 +1,21 @@
+{
+  "description": "Developer-authored completeness regression cases added during the follow-up fix. These are diagnostic examples, NOT an independent held-out benchmark and NOT used to tune thresholds. Frozen dev/heldout/challenge sets remain separate and unchanged.",
+  "cases": [
+    { "id": "plant-sunlight", "focus": "carbon dioxide", "reference": "A plant needs three raw materials for photosynthesis: carbon dioxide, water and sunlight.", "answer": "A plant needs sunlight.", "label": "incomplete" },
+    { "id": "plant-generic", "focus": "carbon dioxide", "reference": "A plant needs three raw materials for photosynthesis: carbon dioxide, water and sunlight.", "answer": "Plants need raw materials for photosynthesis.", "label": "incomplete" },
+    { "id": "plant-focus-generic", "focus": "carbon dioxide", "reference": "A plant needs three raw materials for photosynthesis: carbon dioxide, water and sunlight.", "answer": "Carbon dioxide is a material.", "label": "incomplete" },
+    { "id": "plant-complete", "focus": "carbon dioxide", "reference": "A plant needs three raw materials for photosynthesis: carbon dioxide, water and sunlight.", "answer": "Plants require carbon dioxide, water and sunlight to carry out photosynthesis.", "label": "complete" },
+    { "id": "plant-complete-no-focus-wording", "focus": "carbon dioxide", "reference": "A plant needs three raw materials for photosynthesis: carbon dioxide, water and sunlight.", "answer": "To make its food, vegetation requires CO2, H2O and light from the Sun.", "label": "complete" },
+    { "id": "plant-concise-targeted", "focus": "carbon dioxide", "reference": "A plant needs three raw materials for photosynthesis: carbon dioxide, water and sunlight.", "answer": "Carbon dioxide is one of the three raw materials a plant needs for photosynthesis.", "label": "complete-concise" },
+    { "id": "inertia-focus-generic", "focus": "inertia", "reference": "Inertia is the tendency of an object to resist any change in its state of motion.", "answer": "Inertia is a tendency.", "label": "incomplete" },
+    { "id": "inertia-motion-fragment", "focus": "inertia", "reference": "Inertia is the tendency of an object to resist any change in its state of motion.", "answer": "An object can be in motion.", "label": "incomplete" },
+    { "id": "inertia-complete", "focus": "inertia", "reference": "Inertia is the tendency of an object to resist any change in its state of motion.", "answer": "Inertia means an object resists changes to whether and how it moves.", "label": "complete" },
+    { "id": "inertia-complete-no-focus-wording", "focus": "inertia", "reference": "Inertia is the tendency of an object to resist any change in its state of motion.", "answer": "Objects tend to resist alterations to their state of rest or movement.", "label": "complete" },
+    { "id": "condensation-focus-generic", "focus": "condensation", "reference": "Condensation occurs when water vapour cools and forms droplets of liquid water.", "answer": "Condensation involves water.", "label": "incomplete" },
+    { "id": "condensation-temperature-fragment", "focus": "condensation", "reference": "Condensation occurs when water vapour cools and forms droplets of liquid water.", "answer": "Water vapour gets colder.", "label": "incomplete" },
+    { "id": "condensation-complete", "focus": "condensation", "reference": "Condensation occurs when water vapour cools and forms droplets of liquid water.", "answer": "Condensation turns cooling water vapour into liquid droplets.", "label": "complete" },
+    { "id": "condensation-complete-no-focus-wording", "focus": "condensation", "reference": "Condensation occurs when water vapour cools and forms droplets of liquid water.", "answer": "Cooling turns water in its gaseous state back into small liquid drops.", "label": "complete" },
+    { "id": "pigment-no-focus-wording", "focus": "chlorophyll", "reference": "Chlorophyll absorbs light energy. Stomata allow gases to pass through a leaf.", "answer": "The green pigment captures the energy of sunlight.", "label": "complete" },
+    { "id": "pigment-focus-generic", "focus": "chlorophyll", "reference": "Chlorophyll absorbs light energy. Stomata allow gases to pass through a leaf.", "answer": "Chlorophyll is a substance.", "label": "incomplete" }
+  ]
+}

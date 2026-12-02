@@ -1,0 +1,418 @@
+{
+  "description": "Developer-authored completeness regression cases added during the follow-up fix. These are diagnostic examples, NOT an independent held-out benchmark and NOT used to tune thresholds. Frozen dev/heldout/challenge sets remain separate and unchanged.",
+  "thresholds": {
+    "contradiction": 0.5,
+    "entailment": 0.8,
+    "cos": 0.55,
+    "offTopicCos": 0.3,
+    "offTopicEntail": 0.3
+  },
+  "runtime": "Node WASM/CPU, q8, cached models only; not a browser startup measurement",
+  "generatedAt": "2026-12-02T09:12:32.100Z",
+  "cases": 16,
+  "sourceConsistency": {
+    "incomplete": {
+      "cases": 8,
+      "supported": 6,
+      "abstained": 2
+    },
+    "complete": {
+      "cases": 7,
+      "supported": 5,
+      "abstained": 2
+    },
+    "complete-concise": {
+      "cases": 1,
+      "supported": 1,
+      "abstained": 0
+    }
+  },
+  "previousLiteralGate": {
+    "incomplete": {
+      "cases": 8,
+      "supported": 3,
+      "abstained": 5
+    },
+    "complete": {
+      "cases": 7,
+      "supported": 3,
+      "abstained": 4
+    },
+    "complete-concise": {
+      "cases": 1,
+      "supported": 1,
+      "abstained": 0
+    }
+  },
+  "reciprocalCompleteness": {
+    "incomplete": {
+      "cases": 8,
+      "supported": 0,
+      "abstained": 8
+    },
+    "complete": {
+      "cases": 7,
+      "supported": 4,
+      "abstained": 3
+    },
+    "complete-concise": {
+      "cases": 1,
+      "supported": 0,
+      "abstained": 1
+    }
+  },
+  "rows": [
+    {
+      "id": "plant-sunlight",
+      "focus": "carbon dioxide",
+      "reference": "A plant needs three raw materials for photosynthesis: carbon dioxide, water and sunlight.",
+      "answer": "A plant needs sunlight.",
+      "label": "incomplete",
+      "sourceConsistency": "supported",
+      "previousLiteralGate": "needs-check",
+      "verdict": "needs-check",
+      "sourceNLI": {
+        "contradiction": 0.006130687678019421,
+        "entailment": 0.9697086650509503,
+        "neutral": 0.024160647271030157
+      },
+      "completenessNLI": {
+        "contradiction": 0.005050322627715585,
+        "entailment": 0.03378698764607263,
+        "neutral": 0.9611626897262117
+      },
+      "cos": 0.5731807604485338,
+      "mode": "neural",
+      "ms": 222
+    },
+    {
+      "id": "plant-generic",
+      "focus": "carbon dioxide",
+      "reference": "A plant needs three raw materials for photosynthesis: carbon dioxide, water and sunlight.",
+      "answer": "Plants need raw materials for photosynthesis.",
+      "label": "incomplete",
+      "sourceConsistency": "supported",
+      "previousLiteralGate": "needs-check",
+      "verdict": "needs-check",
+      "sourceNLI": {
+        "contradiction": 0.0008962442468780015,
+        "entailment": 0.9854223042758918,
+        "neutral": 0.013681451477230147
+      },
+      "completenessNLI": {
+        "contradiction": 0.0010876200531674078,
+        "entailment": 0.00475205164982738,
+        "neutral": 0.9941603282970052
+      },
+      "cos": 0.8598762935533306,
+      "mode": "neural",
+      "ms": 151
+    },
+    {
+      "id": "plant-focus-generic",
+      "focus": "carbon dioxide",
+      "reference": "A plant needs three raw materials for photosynthesis: carbon dioxide, water and sunlight.",
+      "answer": "Carbon dioxide is a material.",
+      "label": "incomplete",
+      "sourceConsistency": "needs-check",
+      "previousLiteralGate": "needs-check",
+      "verdict": "needs-check",
+      "sourceNLI": {
+        "contradiction": 0.006170426230622327,
+        "entailment": 0.9060097321425803,
+        "neutral": 0.08781984162679757
+      },
+      "completenessNLI": null,
+      "cos": 0.44056237545059074,
+      "mode": "neural",
+      "ms": 77
+    },
+    {
+      "id": "plant-complete",
+      "focus": "carbon dioxide",
+      "reference": "A plant needs three raw materials for photosynthesis: carbon dioxide, water and sunlight.",
+      "answer": "Plants require carbon dioxide, water and sunlight to carry out photosynthesis.",
+      "label": "complete",
+      "sourceConsistency": "supported",
+      "previousLiteralGate": "supported",
+      "verdict": "supported",
+      "sourceNLI": {
+        "contradiction": 0.0007364437105668543,
+        "entailment": 0.9917913988397721,
+        "neutral": 0.007472157449661066
+      },
+      "completenessNLI": {
+        "contradiction": 0.0024077955638914885,
+        "entailment": 0.9213545533543179,
+        "neutral": 0.07623765108179079
+      },
+      "cos": 0.742450077217363,
+      "mode": "neural",
+      "ms": 127
+    },
+    {
+      "id": "plant-complete-no-focus-wording",
+      "focus": "carbon dioxide",
+      "reference": "A plant needs three raw materials for photosynthesis: carbon dioxide, water and sunlight.",
+      "answer": "To make its food, vegetation requires CO2, H2O and light from the Sun.",
+      "label": "complete",
+      "sourceConsistency": "needs-check",
+      "previousLiteralGate": "needs-check",
+      "verdict": "needs-check",
+      "sourceNLI": {
+        "contradiction": 0.009493641537028159,
+        "entailment": 0.35008497946885486,
+        "neutral": 0.640421378994117
+      },
+      "completenessNLI": null,
+      "cos": 0.6122499462532384,
+      "mode": "neural",
+      "ms": 94
+    },
+    {
+      "id": "plant-concise-targeted",
+      "focus": "carbon dioxide",
+      "reference": "A plant needs three raw materials for photosynthesis: carbon dioxide, water and sunlight.",
+      "answer": "Carbon dioxide is one of the three raw materials a plant needs for photosynthesis.",
+      "label": "complete-concise",
+      "sourceConsistency": "supported",
+      "previousLiteralGate": "supported",
+      "verdict": "needs-check",
+      "sourceNLI": {
+        "contradiction": 0.0006503120967622143,
+        "entailment": 0.9940111209759391,
+        "neutral": 0.005338566927298724
+      },
+      "completenessNLI": {
+        "contradiction": 0.0007547979821848963,
+        "entailment": 0.013267461943978069,
+        "neutral": 0.9859777400738371
+      },
+      "cos": 0.8705279441289073,
+      "mode": "neural",
+      "ms": 145
+    },
+    {
+      "id": "inertia-focus-generic",
+      "focus": "inertia",
+      "reference": "Inertia is the tendency of an object to resist any change in its state of motion.",
+      "answer": "Inertia is a tendency.",
+      "label": "incomplete",
+      "sourceConsistency": "supported",
+      "previousLiteralGate": "supported",
+      "verdict": "needs-check",
+      "sourceNLI": {
+        "contradiction": 0.0005952230939118661,
+        "entailment": 0.9916429753942304,
+        "neutral": 0.007761801511857637
+      },
+      "completenessNLI": {
+        "contradiction": 0.005589681507300503,
+        "entailment": 0.012576196142516123,
+        "neutral": 0.9818341223501833
+      },
+      "cos": 0.7711799626099419,
+      "mode": "neural",
+      "ms": 91
+    },
+    {
+      "id": "inertia-motion-fragment",
+      "focus": "inertia",
+      "reference": "Inertia is the tendency of an object to resist any change in its state of motion.",
+      "answer": "An object can be in motion.",
+      "label": "incomplete",
+      "sourceConsistency": "needs-check",
+      "previousLiteralGate": "needs-check",
+      "verdict": "needs-check",
+      "sourceNLI": {
+        "contradiction": 0.0013217621330936847,
+        "entailment": 0.9837148301266587,
+        "neutral": 0.01496340774024764
+      },
+      "completenessNLI": null,
+      "cos": 0.44173295848665517,
+      "mode": "neural",
+      "ms": 77
+    },
+    {
+      "id": "inertia-complete",
+      "focus": "inertia",
+      "reference": "Inertia is the tendency of an object to resist any change in its state of motion.",
+      "answer": "Inertia means an object resists changes to whether and how it moves.",
+      "label": "complete",
+      "sourceConsistency": "supported",
+      "previousLiteralGate": "supported",
+      "verdict": "supported",
+      "sourceNLI": {
+        "contradiction": 0.0007115225688931617,
+        "entailment": 0.862209654432428,
+        "neutral": 0.1370788229986788
+      },
+      "completenessNLI": {
+        "contradiction": 0.0009049944966036173,
+        "entailment": 0.9819132081135516,
+        "neutral": 0.017181797389844804
+      },
+      "cos": 0.9319582701677125,
+      "mode": "neural",
+      "ms": 74
+    },
+    {
+      "id": "inertia-complete-no-focus-wording",
+      "focus": "inertia",
+      "reference": "Inertia is the tendency of an object to resist any change in its state of motion.",
+      "answer": "Objects tend to resist alterations to their state of rest or movement.",
+      "label": "complete",
+      "sourceConsistency": "supported",
+      "previousLiteralGate": "needs-check",
+      "verdict": "needs-check",
+      "sourceNLI": {
+        "contradiction": 0.001389796793575372,
+        "entailment": 0.9744503432837285,
+        "neutral": 0.024159859922696036
+      },
+      "completenessNLI": {
+        "contradiction": 0.0043253297637459625,
+        "entailment": 0.6716769812209061,
+        "neutral": 0.323997689015348
+      },
+      "cos": 0.5955922209332812,
+      "mode": "neural",
+      "ms": 80
+    },
+    {
+      "id": "condensation-focus-generic",
+      "focus": "condensation",
+      "reference": "Condensation occurs when water vapour cools and forms droplets of liquid water.",
+      "answer": "Condensation involves water.",
+      "label": "incomplete",
+      "sourceConsistency": "supported",
+      "previousLiteralGate": "supported",
+      "verdict": "needs-check",
+      "sourceNLI": {
+        "contradiction": 0.002322662199026796,
+        "entailment": 0.985196209093946,
+        "neutral": 0.012481128707027073
+      },
+      "completenessNLI": {
+        "contradiction": 0.005729517560199605,
+        "entailment": 0.1351881759697217,
+        "neutral": 0.8590823064700787
+      },
+      "cos": 0.8660925526650483,
+      "mode": "neural",
+      "ms": 62
+    },
+    {
+      "id": "condensation-temperature-fragment",
+      "focus": "condensation",
+      "reference": "Condensation occurs when water vapour cools and forms droplets of liquid water.",
+      "answer": "Water vapour gets colder.",
+      "label": "incomplete",
+      "sourceConsistency": "supported",
+      "previousLiteralGate": "needs-check",
+      "verdict": "needs-check",
+      "sourceNLI": {
+        "contradiction": 0.0016211883912579633,
+        "entailment": 0.9865335924785108,
+        "neutral": 0.01184521913023108
+      },
+      "completenessNLI": {
+        "contradiction": 0.005420410813736868,
+        "entailment": 0.5787937448046954,
+        "neutral": 0.4157858443815677
+      },
+      "cos": 0.5912197998272092,
+      "mode": "neural",
+      "ms": 58
+    },
+    {
+      "id": "condensation-complete",
+      "focus": "condensation",
+      "reference": "Condensation occurs when water vapour cools and forms droplets of liquid water.",
+      "answer": "Condensation turns cooling water vapour into liquid droplets.",
+      "label": "complete",
+      "sourceConsistency": "supported",
+      "previousLiteralGate": "supported",
+      "verdict": "supported",
+      "sourceNLI": {
+        "contradiction": 0.005313854752106713,
+        "entailment": 0.9795608660001264,
+        "neutral": 0.01512527924776685
+      },
+      "completenessNLI": {
+        "contradiction": 0.0009998348005966736,
+        "entailment": 0.9837947382602971,
+        "neutral": 0.015205426939106368
+      },
+      "cos": 0.8896854269896337,
+      "mode": "neural",
+      "ms": 64
+    },
+    {
+      "id": "condensation-complete-no-focus-wording",
+      "focus": "condensation",
+      "reference": "Condensation occurs when water vapour cools and forms droplets of liquid water.",
+      "answer": "Cooling turns water in its gaseous state back into small liquid drops.",
+      "label": "complete",
+      "sourceConsistency": "supported",
+      "previousLiteralGate": "needs-check",
+      "verdict": "supported",
+      "sourceNLI": {
+        "contradiction": 0.0020248086508206707,
+        "entailment": 0.985760491651821,
+        "neutral": 0.012214699697358394
+      },
+      "completenessNLI": {
+        "contradiction": 0.0021246154990874496,
+        "entailment": 0.9883957148956146,
+        "neutral": 0.009479669605297943
+      },
+      "cos": 0.638648478858628,
+      "mode": "neural",
+      "ms": 80
+    },
+    {
+      "id": "pigment-no-focus-wording",
+      "focus": "chlorophyll",
+      "reference": "Chlorophyll absorbs light energy. Stomata allow gases to pass through a leaf.",
+      "answer": "The green pigment captures the energy of sunlight.",
+      "label": "complete",
+      "sourceConsistency": "needs-check",
+      "previousLiteralGate": "needs-check",
+      "verdict": "needs-check",
+      "sourceNLI": {
+        "contradiction": 0.005554258284225859,
+        "entailment": 0.6124946969415332,
+        "neutral": 0.38195104477424097
+      },
+      "completenessNLI": null,
+      "cos": 0.5820176054529014,
+      "mode": "neural",
+      "ms": 47
+    },
+    {
+      "id": "pigment-focus-generic",
+      "focus": "chlorophyll",
+      "reference": "Chlorophyll absorbs light energy. Stomata allow gases to pass through a leaf.",
+      "answer": "Chlorophyll is a substance.",
+      "label": "incomplete",
+      "sourceConsistency": "supported",
+      "previousLiteralGate": "supported",
+      "verdict": "needs-check",
+      "sourceNLI": {
+        "contradiction": 0.0023153159405618776,
+        "entailment": 0.9470128675643176,
+        "neutral": 0.0506718164951206
+      },
+      "completenessNLI": {
+        "contradiction": 0.004085568642208029,
+        "entailment": 0.01165846757127049,
+        "neutral": 0.9842559637865216
+      },
+      "cos": 0.5987569799332331,
+      "mode": "neural",
+      "ms": 63
+    }
+  ]
+}

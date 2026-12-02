@@ -12,9 +12,11 @@ import { LLM_MODELS, webgpuAvailable, loadLLM, generateWithLLM, combineStats } f
 import { ocrImage } from './lib/ocr.js';
 import { simulateHistory } from './lib/demo.js';
 import { hashString, normalizePassage, splitSentences } from './lib/text.js';
+import { withTimeout } from './lib/async.js';
 import EVAL from './data/eval-results.json';
 import ASSESS from './data/assess-heldout.json';
 import CHALLENGE from './data/challenge-results.json';
+import COMPLETENESS from './data/completeness-results.json';
 
 // ---------- tiny DOM helper (never uses innerHTML: all text is set via textContent) ----------
 function h(tag, attrs = {}, ...kids) {
@@ -27,6 +29,10 @@ function h(tag, attrs = {}, ...kids) {
     else el.setAttribute(k, v === true ? '' : v);
   }
   for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  if (tag === 'table') {
+    const scroll = h('div', { class: 'table-scroll', role: 'region', tabindex: '0', 'aria-label': 'Scrollable results table' });
+    scroll.append(el); return scroll;
+  }
   return el;
 }
 const $app = document.getElementById('app');
@@ -61,42 +67,58 @@ function paintStatus(el) {
 }
 
 // ---------- engine plumbing ----------
-async function ensureEmbedder() {
+async function ensureEmbedder(signal) {
   if (S.embedder) return S.embedder;
-  S.embedderState = 'loading';
-  try {
-    S.embedder = await loadEmbedder({ onProgress: (p) => { if (p.status === 'progress' && p.total) setStatus(`Downloading embedding model (${Math.round(p.loaded / 1e6)} / ${Math.round(p.total / 1e6)} MB, one-time)…`, p.loaded / p.total); } });
-    S.embedderState = 'ready';
-  } catch (e) {
-    S.embedderState = 'failed';
-    setStatus('Embedding model could not be downloaded (offline?). Using lexical matching instead — everything still works.');
+  if (!S.embedderPromise) {
+    S.embedderState = 'loading';
+    setStatus('Loading embeddings (~23 MB on first use)…');
+    render();
+    S.embedderPromise = loadEmbedder({ onProgress: modelProgress('embedding') })
+      .then((e) => { S.embedder = e; S.embedderState = 'ready'; return e; })
+      .catch(() => { S.embedderState = 'failed'; return null; })
+      .finally(() => { S.embedderPromise = null; });
   }
-  return S.embedder;
+  return withTimeout(S.embedderPromise, 120000, 'Loading embeddings', signal);
+}
+
+const modelProgress = (label) => (p) => {
+  if ((S.busy && !S.generationController?.signal.aborted || S.session?.checking && !S.session.checkController?.signal.aborted || S.lab?.busy && !S.lab.controller?.signal.aborted) && p.status === 'progress' && p.total) {
+    setStatus(`Downloading ${label} model (${Math.round(p.loaded / 1e6)} / ${Math.round(p.total / 1e6)} MB)…`, p.loaded / p.total);
+  }
+};
+async function ensureNLI(signal) {
+  if (S.nli) return S.nli;
+  if (!S.nliPromise) {
+    S.nliState = 'loading';
+    setStatus('Loading answer checking (~87 MB on first use; ~110 MB with embeddings)…');
+    S.nliPromise = loadNLI({ onProgress: modelProgress('answer-checking') })
+      .then((n) => { S.nli = n; S.nliState = 'ready'; return n; })
+      .catch(() => { S.nliState = 'failed'; return null; })
+      .finally(() => { S.nliPromise = null; });
+  }
+  return withTimeout(S.nliPromise, 180000, 'Loading answer checking', signal);
 }
 
 /** Load MiniLM + NLI on demand (also after a page reload). Resolves to whatever is available. */
-async function ensureAssessors() {
-  const embedder = S.embedder ?? await ensureEmbedder();
-  if (!S.nli && S.nliState !== 'loading') {
-    S.nliState = 'loading';
-    try {
-      S.nli = await loadNLI({ onProgress: (p) => { if (p.status === 'progress' && p.total) setStatus(`Downloading answer-checking model (${Math.round(p.loaded / 1e6)} / ${Math.round(p.total / 1e6)} MB, one-time)…`, p.loaded / p.total); } });
-      S.nliState = 'ready';
-    } catch (e) { S.nliState = 'failed'; }
-  }
+async function ensureAssessors(signal) {
+  const [embedder, nli] = await Promise.all([ensureEmbedder(signal), ensureNLI(signal)]);
   setStatus('');
-  return { embedder: S.embedder, nli: S.nli };
+  return { embedder, nli, signal };
 }
-const markingMode = () => (S.nli && S.embedder ? 'neural: MiniLM + NLI (on-device)' : S.nliState === 'failed' ? 'self-check only (answer-checking model unavailable)' : S.nliState === 'loading' ? 'loading the answer-checking models…' : 'will load on first free-text answer (~110 MB, cached)');
+const markingMode = () => (S.nli && S.embedder ? 'neural: MiniLM + NLI (on-device)' : S.nli ? 'NLI only; reduced assistance (embeddings unavailable)' : S.nliState === 'failed' ? 'self-check only (answer-checking model unavailable)' : S.nliState === 'loading' ? 'loading the answer-checking models…' : 'will load on first free-text answer (~110 MB; reuse depends on browser cache)');
 
 async function runGeneration({ title, text, sample = null }) {
   if (S.busy) return;
   const clean = normalizePassage(text);
   if (clean.length < 200) { setStatus('Please give me at least a paragraph (200+ characters) to work with.'); return; }
   if (clean.length > store.LIMITS.textChars) { setStatus(`That is long — please use one chapter section at a time (max ${store.LIMITS.textChars.toLocaleString()} characters).`); return; }
-  S.busy = true; render();
+  S.busy = true; S.generationController = new AbortController(); render();
   try {
-    const embedder = S.opts.useEmbeddings || S.opts.engine === 'llm' ? await ensureEmbedder() : null;
+    let embedder = null;
+    if (S.opts.useEmbeddings || S.opts.engine === 'llm') {
+      try { embedder = await ensureEmbedder(S.generationController.signal); }
+      catch { setStatus('Continuing with reduced assistance: lexical generation; explanations remain self-checked without models.'); }
+    }
     const id = sample ? sample.id : 'c' + hashString(clean).toString(36);
     let result = null, notice = '', llmRes = null, rulesRes = null;
     if (S.opts.engine === 'llm') {
@@ -133,7 +155,7 @@ async function runGeneration({ title, text, sample = null }) {
     S.tab = 'practice';
   } catch (e) {
     setStatus('Something went wrong: ' + String(e?.message ?? e).slice(0, 160));
-  } finally { S.busy = false; render(); }
+  } finally { S.busy = false; S.generationController = null; render(); }
 }
 
 // ---------- practice session ----------
@@ -155,24 +177,28 @@ async function submitAnswer(response) {
   const ch = chapterById(se.chapterId); const q = ch.questions.find((x) => x.id === se.queue[se.i]);
   let ctx = { embedder: S.embedder, nli: S.nli };
   let m;
+  const controller = new AbortController(); se.checkController = controller;
   try {
     if (q.type === 'explain' && String(response ?? '').trim()) {
       se.checking = true; render();
-      ctx = await ensureAssessors();
+      ctx = await ensureAssessors(controller.signal);
     }
     m = await markAnswer(q, response, ctx);
     if (q.type === 'explain' && m.result !== 'correct') {
-      try { m.retrieved = await retrieveSource(String(response), splitSentences(ch.text), ctx.embedder); } catch { /* optional */ }
+      try { m.retrieved = await retrieveSource(String(response), splitSentences(ch.text), ctx.embedder, { signal: controller.signal }); } catch { /* optional */ }
     }
+    if (controller.signal.aborted) throw new Error('Check cancelled');
   } catch (e) {
     // Any failure in the models: never score; hand the decision to the learner.
-    m = { result: 'check', score: 0.5, note: `The answer check failed to run (${String(e?.message ?? e).slice(0, 80)}). Compare with the source and rate yourself.` };
-  } finally { se.checking = false; }
+    m = { result: 'check', score: 0.5, note: controller.signal.aborted ? 'Check cancelled. Reduced assistance: compare with the source and rate yourself, or retry the neural check. Model transfers may continue in the background.' : `The answer check failed to run (${String(e?.message ?? e).slice(0, 80)}). Compare with the source and rate yourself, or retry.` };
+  } finally { se.checking = false; se.checkController = null; setStatus(''); }
   se.answered = { ...m, response };
   render();
 }
 function commit(rating) {
-  const se = S.session; const ch = chapterById(se.chapterId); const q = ch.questions.find((x) => x.id === se.queue[se.i]);
+  const se = S.session; if (!se?.answered || se.checking) return;
+  if (se.answered.result === 'check' && !['yes', 'partly', 'no'].includes(rating)) return;
+  const ch = chapterById(se.chapterId); const q = ch.questions.find((x) => x.id === se.queue[se.i]);
   let quality = qualityFrom(se.answered.result, rating);
   if (se.peeked) quality = Math.min(quality, se.answered.result === 'wrong' ? 1 : 3);
   const t = store.now();
@@ -199,7 +225,7 @@ function render() {
 function header() {
   return h('header', { class: 'top' },
     h('div', { class: 'logo' }, h('i', {}, '✓'), 'ChapterCoach'),
-    h('div', { class: 'tag' }, 'Turn any chapter into practice questions where every question shows its source sentence — then let spaced repetition decide what to revise. Runs on your device: no account, no API key.'));
+    h('div', { class: 'tag' }, 'Turn English factual textbook sections into source-linked practice, then let spaced repetition decide what to revise. Runs on your device: no account, no API key.'));
 }
 function dueCount() { const t = store.now(); return data.chapters.reduce((n, c) => n + c.questions.filter((q) => isDue(data.cards[q.id], t) && !isNew(data.cards[q.id])).length, 0); }
 function tabs() {
@@ -215,15 +241,16 @@ function footer() {
 
 // ---- chapter tab ----
 function viewChapter() {
-  const gpuMsg = !S.gpu.checked ? 'Checking WebGPU…' : S.gpu.ok ? 'WebGPU detected — the on-device LLM can run on this device.' : `On-device LLM unavailable: ${S.gpu.reason} The always-on engine below works everywhere.`;
+  const gpuMsg = !S.gpu.checked ? 'Checking WebGPU…' : S.gpu.ok ? 'WebGPU detected — the on-device LLM can run on this device.' : `On-device LLM unavailable: ${S.gpu.reason} Use the default rules engine with optional embeddings.`;
   const fileInput = h('input', { type: 'file', accept: 'image/*', id: 'photo', class: 'sr', onchange: onPhoto });
   const ta = h('textarea', { id: 'text', placeholder: 'Paste a textbook section here (200–30,000 characters), or pick a sample above, or photograph a page.', oninput: (e) => { S.draft.text = e.target.value; } }, S.draft.text);
   return h('div', {},
-    h('div', { class: 'card' }, h('h2', {}, 'See the AI in 30 seconds'),
+    h('div', { class: 'card' }, h('h2', {}, 'Try the on-device answer check'),
       h('p', { class: 'muted small' }, 'A student writes “Photosynthesis is NOT the process by which green plants make their own food using light energy.” The old word-overlap marker approves it. Watch an on-device NLI model catch it (first use downloads ~110 MB).'),
-      h('button', { class: 'primary', onclick: () => { S.tab = 'lab'; S.lab.i = 0; S.lab.text = LAB[0].cases[1][1]; render(); runLab(); } }, 'Run the contradiction demo')),
+      h('p', { class: 'muted small' }, 'Cold startup depends on your connection and device; 30 seconds is a demo target, not a measured guarantee. You can stop waiting and retry.'),
+      h('button', { class: 'primary', disabled: S.busy || S.lab.busy, onclick: () => { S.tab = 'lab'; S.lab.i = 0; S.lab.text = LAB[0].cases[1][1]; render(); runLab(); } }, 'Run the contradiction demo')),
     h('div', { class: 'card' }, h('h2', {}, 'Try a sample chapter (one click)'),
-      h('p', { class: 'muted small' }, 'Original explanatory texts written for this project — not copied from any textbook.'),
+      h('p', { class: 'muted small' }, 'Original English factual sections written for this project. Default generation may download ~23 MB; explanation checking adds ~87 MB. You can continue with reduced assistance if loading is slow.'),
       h('div', { class: 'samples' }, SAMPLES.map((s) => h('button', { class: 'sample', disabled: S.busy, onclick: () => { S.draft = { title: s.title, text: s.text }; runGeneration({ title: s.title, text: s.text, sample: s }); } }, h('b', {}, s.title), h('span', {}, `${s.text.split(/\s+/).length} words`))))),
     h('div', { class: 'card' }, h('h2', {}, 'Or use your own chapter'),
       h('label', { for: 'title' }, 'Title (optional)'), h('input', { type: 'text', id: 'title', maxlength: 100, value: S.draft.title, oninput: (e) => { S.draft.title = e.target.value; } }),
@@ -232,7 +259,7 @@ function viewChapter() {
         fileInput, h('button', { onclick: () => fileInput.click(), disabled: S.busy }, '📷 Photograph / upload a page (OCR)'),
         h('span', { class: 'muted small' }, 'Text is read on your device with tesseract.js. Check the text before generating — OCR can make mistakes.'))),
     h('div', { class: 'card' }, h('h2', {}, 'Engine'),
-      h('label', {}, h('input', { type: 'radio', name: 'eng', checked: S.opts.engine === 'standard', onchange: () => { S.opts.engine = 'standard'; render(); } }), ' Fast & always works — sentence selection + key terms + neural embeddings (MiniLM, ~23 MB)'),
+      h('label', {}, h('input', { type: 'radio', name: 'eng', checked: S.opts.engine === 'standard', onchange: () => { S.opts.engine = 'standard'; render(); } }), ' Default: sentence selection + key terms + optional neural embeddings (MiniLM, ~23 MB)'),
       h('label', {}, h('input', { type: 'radio', name: 'eng', checked: S.opts.engine === 'llm', disabled: S.gpu.checked && !S.gpu.ok, onchange: () => { S.opts.engine = 'llm'; render(); } }), ' EXPERIMENTAL: on-device language model (WebGPU, one-time download ~0.7–1 GB). 1–1.5B models are weak: most of their questions are dropped by the verifier and the rules engine tops up.'),
       h('p', { class: 'muted small' }, gpuMsg),
       S.opts.engine === 'llm' ? h('select', { 'aria-label': 'Model', onchange: (e) => { S.opts.model = +e.target.value; } }, LLM_MODELS.map((m, i) => h('option', { value: i, selected: i === S.opts.model }, m.label))) : null,
@@ -240,7 +267,8 @@ function viewChapter() {
       h('div', { class: 'row', style: 'margin-top:8px' },
         h('label', { for: 'count', style: 'margin:0' }, 'Questions'),
         h('select', { id: 'count', style: 'width:auto', onchange: (e) => { S.opts.count = +e.target.value; } }, [6, 10, 15].map((n) => h('option', { value: n, selected: n === S.opts.count }, n))),
-        h('button', { class: 'primary', disabled: S.busy, onclick: () => runGeneration({ title: S.draft.title, text: S.draft.text }) }, S.busy ? 'Working…' : 'Generate verified questions')),
+        h('button', { class: 'primary', disabled: S.busy, onclick: () => runGeneration({ title: S.draft.title, text: S.draft.text }) }, S.busy ? 'Working…' : 'Generate verified questions'),
+        S.busy && S.generationController && !S.generationController.signal.aborted && S.embedderState === 'loading' ? h('button', { onclick: () => S.generationController.abort() }, 'Continue with reduced assistance') : null),
       h('div', { id: 'status', class: 'status', role: 'status', 'aria-live': 'polite', hidden: !S.status }, S.status, S.progress != null ? h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(S.progress * 100)}%` })) : null)),
     data.chapters.length ? h('div', { class: 'card' }, h('h2', {}, 'Your chapters (saved in this browser)'), chaptersTable()) : null);
 }
@@ -302,7 +330,7 @@ function viewPractice() {
         q.grounding?.ok ? h('span', { class: 'chip ok', title: 'The span/overlap check found the answer in the cited source sentence. It does not verify that the wording is true.' }, 'source located ✓') : h('span', { class: 'chip warn', title: 'Imported question: the quoted span exists in the chapter, but the answer/overlap check has not been re-run.' }, 'imported source span (not re-checked)')),
       h('div', { class: 'prompt' }, promptNodes(q)),
       q.type === 'explain' ? h('p', { class: 'muted small' }, `Explanation checking: ${markingMode()}.`) : null,
-      se.checking ? h('div', { class: 'status', role: 'status', id: 'status' }, 'Checking your answer against the source with on-device models…') : null,
+      se.checking ? [h('div', { class: 'status', role: 'status', id: 'status' }, 'Checking your answer against the source with on-device models…'), h('button', { onclick: () => se.checkController?.abort() }, 'Cancel check / self-check')] : null,
       answerArea(q, ans),
       ans ? feedback(q, ans) : h('div', { class: 'row' }, h('button', { onclick: () => { se.peeked = true; render(); }, disabled: se.peeked, title: 'Showing the source counts as a hint: this card is scheduled sooner' }, se.peeked ? 'Source shown (counts as a hint)' : '👁 Peek at source (hint)'))));
   return h('div', { class: 'grid2' }, left, chapterPane(ch, q, reveal));
@@ -315,21 +343,23 @@ function answerArea(q, ans) {
   const se = S.session;
   if (q.type === 'mcq') {
     return h('div', { class: 'opts', role: 'group', 'aria-label': 'Options' }, q.options.map((o, i) => h('button', {
-      class: 'opt' + (ans ? (i === q.answerIndex ? ' right' : i === ans.response ? ' wrong' : '') : ''), disabled: !!ans, onclick: () => submitAnswer(i),
+      class: 'opt' + (ans ? (i === q.answerIndex ? ' right' : i === ans.response ? ' wrong' : '') : ''), disabled: !!ans || se.checking, onclick: () => submitAnswer(i),
     }, h('kbd', {}, i + 1), o)));
   }
   const input = q.type === 'fill' ? h('input', { type: 'text', id: 'resp', autocomplete: 'off', value: se.input, 'aria-label': 'Your answer', disabled: !!ans, oninput: (e) => { se.input = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter' && !ans) submitAnswer(se.input); } })
     : h('textarea', { id: 'resp', 'aria-label': 'Your answer (up to 600 characters)', maxlength: 600, style: 'min-height:90px', disabled: !!ans, oninput: (e) => { se.input = e.target.value; } }, se.input);
-  return h('div', {}, input, q.type === 'explain' ? h('p', { class: 'muted small' }, 'One or two sentences (up to 600 characters). Checked on your device against the source sentence.') : null, q.hint ? h('p', { class: 'muted small' }, `Hint: ${q.hint}`) : null, ans ? null : h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'primary', onclick: () => submitAnswer(se.input) }, 'Check answer')));
+  input.disabled = !!ans || !!se.checking;
+  return h('div', {}, input, q.type === 'explain' ? h('p', { class: 'muted small' }, 'One or two sentences (up to 600 characters). Checked on your device against the source sentence.') : null, q.hint ? h('p', { class: 'muted small' }, `Hint: ${q.hint}`) : null, ans ? null : h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'primary', disabled: se.checking, onclick: () => submitAnswer(se.input) }, 'Check answer')));
 }
 function feedback(q, ans) {
   const label = { correct: 'Correct ✓', partial: 'Partly right', wrong: 'Not quite', check: 'Needs checking' }[ans.result];
   const g = q.grounding, as = ans.assessment;
   return h('div', {},
     h('div', { class: `fb ${ans.result === 'check' ? 'partial' : ans.result}`, role: 'status' }, label, ans.note ? h('span', { class: 'n' }, ans.note) : null),
+    q.type === 'explain' && ans.result === 'check' ? h('button', { onclick: () => { const response = ans.response; S.session.answered = null; submitAnswer(response); } }, 'Retry neural check') : null,
     h('h3', {}, 'Source sentence'), h('blockquote', { class: 'src' }, q.evidence.text),
     as && ans.retrieved && ans.retrieved.sentence.idx !== q.evidence.sentenceIdx ? [h('h3', {}, 'Closest passage to what you wrote'), h('blockquote', { class: 'src' }, ans.retrieved.sentence.text)] : null,
-    as ? h('p', { class: 'muted small' }, `Answer check (${as.mode}, ${as.ms} ms): ${as.nli ? `entailment ${as.nli.entailment.toFixed(2)} · contradiction ${as.nli.contradiction.toFixed(2)} · neutral ${as.nli.neutral.toFixed(2)}` : 'no NLI model'}${as.cos != null ? ` · similarity to source ${as.cos.toFixed(2)}` : ''}${as.negationMismatch ? ' · negation differs from the source' : ''}${as.missing?.length ? ` · possibly missing: ${as.missing.slice(0, 2).join(' / ')}` : ''}`) : null,
+    as ? h('p', { class: 'muted small' }, `Answer check (${as.mode}, ${as.ms} ms): ${as.nli ? `entailment ${as.nli.entailment.toFixed(2)} · contradiction ${as.nli.contradiction.toFixed(2)} · neutral ${as.nli.neutral.toFixed(2)}` : 'no NLI model'}${as.completeness ? ` · required-meaning support ${as.completeness.entailment.toFixed(2)}` : ''}${as.cos != null ? ` · similarity to source ${as.cos.toFixed(2)}` : ''}${as.negationMismatch ? ' · negation differs from the source' : ''}${as.missing?.length ? ` · possibly missing: ${as.missing.slice(0, 2).join(' / ')}` : ''}`) : null,
     g ? h('p', { class: 'muted small' }, `Span/overlap check: answer found in source ${pct(g.answerCoverage)} · stem/source word overlap ${pct(g.overlap)}${g.cos != null ? ` · embedding similarity ${g.cos}` : ''} (this confirms the question points at its source; it does not prove the wording is true)`) : null,
     q.type !== 'explain' && q.type !== 'mcq' && ans.result !== 'correct' ? h('p', {}, h('b', {}, 'Model answer: '), q.answer) : null,
     q.type === 'explain' ? h('p', { class: 'small' }, h('button', { class: 'linklike', title: 'Saves this case on your device only (included if you export your progress) so a teacher or the developers can review it', onclick: (e) => { store.addDispute({ qid: q.id, verdict: ans.result, answer: String(ans.response ?? '').slice(0, 300) }); e.target.textContent = 'Saved on this device ✓'; e.target.disabled = true; } }, 'This check looks wrong')) : null,
@@ -345,8 +375,8 @@ function viewDone(ch, se) {
   const stillDue = ch.questions.filter((q) => isDue(data.cards[q.id], t)).length;
   return h('div', { class: 'card' },
     h('h2', {}, se.results.length ? 'Session complete' : 'Nothing due right now'),
-    se.results.length ? h('p', {}, `You answered ${right} of ${se.results.length} correctly. Each answer updated its SM-2 schedule:`) : h('p', {}, `All questions in “${ch.title}” are scheduled for later${nextDue != null ? ` — next review in ${nextDue - dayIndex(t)} day(s)` : ''}.`),
-    se.results.length ? h('ul', { class: 'qlist' }, se.results.map((r) => { const q = ch.questions.find((x) => x.id === r.id); return h('li', {}, h('span', { class: `chip ${r.result === 'correct' ? 'ok' : r.result === 'partial' ? 'warn' : 'bad'}` }, r.result), `${q.prompt.slice(0, 80).replace('_____', '___')}… → next review in ${r.interval} day${r.interval === 1 ? '' : 's'}`); })) : null,
+    se.results.length ? h('p', {}, `${right} of ${se.results.length} answers recorded as recalled (${se.results.filter((r) => r.selfRated).length} self-rated; learner ratings are not model confirmations). Each rating updated its SM-2 schedule:`) : h('p', {}, `All questions in “${ch.title}” are scheduled for later${nextDue != null ? ` — next review in ${nextDue - dayIndex(t)} day(s)` : ''}.`),
+    se.results.length ? h('ul', { class: 'qlist' }, se.results.map((r) => { const q = ch.questions.find((x) => x.id === r.id); return h('li', {}, h('span', { class: `chip ${r.result === 'correct' ? 'ok' : r.result === 'partial' ? 'warn' : 'bad'}` }, `${r.selfRated ? 'self-rated ' : ''}${r.result}`), `${r.selfRated ? '(model verdict: needs checking) ' : ''}${q.prompt.slice(0, 80).replace('_____', '___')}… → next review in ${r.interval} day${r.interval === 1 ? '' : 's'}`); })) : null,
     h('div', { class: 'row' },
       stillDue ? h('button', { class: 'primary', onclick: () => { startSession(ch.id); render(); } }, `Practise ${stillDue} more`) : null,
       h('button', { onclick: () => { S.tab = 'progress'; render(); } }, 'See retention forecast'),
@@ -428,7 +458,7 @@ async function doImport(e) {
   const input = e.target; const f = input.files?.[0]; if (!f) return;
   try {
     const { next, report } = store.parseImport(await f.text()); // validates without touching current data
-    const msg = `Import ${report.chaptersOut} chapter(s) with ${report.questionsOut} valid question(s)${report.questionsIn > report.questionsOut ? ` (${report.questionsIn - report.questionsOut} invalid question(s) will be skipped)` : ''}?\n\nThis REPLACES the ${data.chapters.length} chapter(s) currently saved in this browser. Imported questions are not re-verified.`;
+    const msg = `Import ${report.chaptersOut} chapter(s) with ${report.questionsOut} valid question(s)? ${report.chaptersIn - report.chaptersOut} chapter(s) and ${report.questionsIn - report.questionsOut} question(s) rejected or omitted.\n\nThis REPLACES the ${data.chapters.length} chapter(s) currently saved in this browser. Imported questions are not re-verified.`;
     if (!confirm(msg)) return;
     store.applyImport(next); S.session = null; render();
   } catch (err) { alert('Nothing was imported: ' + String(err?.message ?? err).slice(0, 160)); }
@@ -448,15 +478,17 @@ const LAB = [
 S.lab = { i: 0, text: LAB[0].cases[0][1], result: null, busy: false };
 async function runLab() {
   const L = S.lab; if (L.busy) return; L.busy = true; L.result = null; L.error = ''; render();
+  const controller = new AbortController(); L.controller = controller;
   try {
-    const ref = LAB[L.i].ref;
-    const { embedder, nli } = await ensureAssessors();
+    const ref = LAB[L.i].ref, text = L.text;
+    const { embedder, nli } = await ensureAssessors(controller.signal);
     const q = { answer: ref, focus: '', requiredKeys: [] };
-    const lex = await legacyExplain(q, L.text, null), lexE = embedder ? await legacyExplain(q, L.text, embedder) : null;
-    const neu = await assessAnswer({ answer: L.text, reference: ref }, { embedder, nli });
+    const lex = await legacyExplain(q, text, null), lexE = embedder ? await withTimeout(legacyExplain(q, text, embedder), 20000, 'Baseline similarity', controller.signal) : null;
+    const neu = await assessAnswer({ answer: text, reference: ref }, { embedder, nli, signal: controller.signal });
+    if (controller.signal.aborted) throw new Error('Check cancelled; model transfers may continue in the background');
     L.result = { lex, lexE, neu };
   } catch (e) { L.error = `The check could not run (${String(e?.message ?? e).slice(0, 100)}). Try again.`; }
-  finally { L.busy = false; render(); }
+  finally { L.busy = false; L.controller = null; setStatus(''); render(); }
 }
 // red only when the old marker accepted something the new check says is NOT supported; green when both agree
 const oldChip = (old, verdict) => (old === 'correct' ? (verdict === 'supported' ? 'ok' : verdict === 'needs-check' ? 'warn' : 'bad') : '');
@@ -467,12 +499,12 @@ function viewLab() {
   return h('div', {},
     h('div', { class: 'card' }, h('h2', {}, 'Answer-check lab: old word-overlap marker vs on-device neural check'),
       h('p', { class: 'muted small' }, 'The old marker counted shared key words (optionally plus MiniLM similarity). The new check asks a small NLI model whether the source sentence supports or contradicts your answer, and says “needs checking” when it is unsure. Models: MiniLM + ' + NLI_MODEL + ' (~110 MB, first use only).'),
-      h('label', {}, 'Source sentence'), h('select', { 'aria-label': 'Source sentence', onchange: (e) => { L.i = +e.target.value; L.text = LAB[L.i].cases[0][1]; L.result = null; render(); } }, LAB.map((x, i) => h('option', { value: i, selected: i === L.i }, x.label))),
+      h('label', {}, 'Source sentence'), h('select', { 'aria-label': 'Source sentence', disabled: L.busy, onchange: (e) => { L.i = +e.target.value; L.text = LAB[L.i].cases[0][1]; L.result = null; render(); } }, LAB.map((x, i) => h('option', { value: i, selected: i === L.i }, x.label))),
       h('blockquote', { class: 'src' }, ex.ref),
-      h('div', { class: 'row' }, ex.cases.map(([name, t]) => h('button', { onclick: () => { L.text = t; L.result = null; render(); } }, name))),
+      h('div', { class: 'row' }, ex.cases.map(([name, t]) => h('button', { disabled: L.busy, onclick: () => { L.text = t; L.result = null; render(); } }, name))),
       h('label', { for: 'labtext' }, 'A student’s answer (edit it or write your own)'),
-      h('textarea', { id: 'labtext', style: 'min-height:70px', oninput: (e) => { L.text = e.target.value; } }, L.text),
-      h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'primary', disabled: L.busy, onclick: runLab }, L.busy ? 'Checking…' : 'Compare both checkers')),
+      h('textarea', { id: 'labtext', maxlength: 600, disabled: L.busy, style: 'min-height:70px', oninput: (e) => { L.text = e.target.value; } }, L.text),
+      h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'primary', disabled: L.busy, onclick: runLab }, L.busy ? 'Checking…' : 'Compare both checkers'), L.busy ? h('button', { onclick: () => L.controller?.abort() }, 'Cancel check') : null),
       h('div', { id: 'status', class: 'status', role: 'status', 'aria-live': 'polite', hidden: !S.status }, S.status, S.progress != null ? h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(S.progress * 100)}%` })) : null)),
     L.error ? h('div', { class: 'status', role: 'alert' }, L.error) : null,
     r ? h('div', { class: 'grid2' },
@@ -493,10 +525,13 @@ function viewTrust() {
       h('p', { class: 'small muted' }, `${ASSESS.n} labelled student answers (${ASSESS.balance.correct} correct paraphrases, ${ASSESS.balance.contradiction} contradictions, ${ASSESS.balance.wrong} wrong/off-topic) on 4 passages that are not in the sample chapters. The benchmark file was frozen in git before any threshold tuning (thresholds were tuned on a separate 36-case dev set). One run, ${ASSESS.runtime}; ${ASSESS.generatedAt.slice(0, 10)}. Small and written by us: wide confidence intervals, not a guarantee.`),
       h('table', {}, h('thead', {}, h('tr', {}, ['Checker', 'Contradictions wrongly accepted', 'Wrong answers accepted', 'Paraphrases accepted', 'Abstained (“needs checking”)'].map((x) => h('th', {}, x)))),
         h('tbody', {}, ASSESS.systems.map((x) => h('tr', {}, h('td', {}, x.system), h('td', {}, x.falseAcceptContradiction), h('td', {}, x.falseAcceptWrong), h('td', {}, x.paraphraseAcceptance), h('td', {}, x.abstention))))),
-      h('p', { class: 'small' }, `Latency per answer check in Node/WASM: median ${ASSESS.latencyMs.median} ms, p95 ${ASSESS.latencyMs.p95} ms (browser and phone timings differ; first use downloads ~110 MB). Abstention on correct paraphrases: ${ASSESS.systems[2].abstentionOnParaphrases}. Confirmed only when the NLI model is confident AND similarity is high AND negation matches; otherwise you compare with the source and rate yourself.`)),
-    h('div', { class: 'card' }, h('h2', {}, 'Round 2: does it still approve incomplete, mixed or over-long answers? (separate challenge set)'),
+      h('p', { class: 'small' }, `Source-consistency timing in Node/WASM: median ${ASSESS.latencyMs.median} ms, p95 ${ASSESS.latencyMs.p95} ms (not browser startup or phone timing; first use downloads ~110 MB). Abstention on correct paraphrases: ${ASSESS.systems[2].abstentionOnParaphrases}. This one-way benchmark does not measure question completeness. Practice adds a reverse check that your answer supports the required source meaning; uncertainty requires your explicit recall rating.`)),
+    h('div', { class: 'card' }, h('h2', {}, 'Current completeness check: separate diagnostic cases'),
+      h('p', { class: 'small muted' }, `${COMPLETENESS.cases} developer-authored regression cases, ${COMPLETENESS.generatedAt.slice(0, 10)}, cached real models in Node. No independent student labels or learning outcomes. Current check accepted ${COMPLETENESS.reciprocalCompleteness.incomplete.supported}/${COMPLETENESS.reciprocalCompleteness.incomplete.cases} incomplete fragments, ${COMPLETENESS.reciprocalCompleteness.complete.supported}/${COMPLETENESS.reciprocalCompleteness.complete.cases} full paraphrases and ${COMPLETENESS.reciprocalCompleteness['complete-concise'].supported}/${COMPLETENESS.reciprocalCompleteness['complete-concise'].cases} valid concise answers. All other cases required self-check. Answers can paraphrase the focus; copying a focus word is insufficient. Requiring full source meaning can abstain on valid concise answers.`)),
+    h('div', { class: 'card' }, h('h2', {}, 'Historical Round 2: incomplete, mixed or over-long answers (separate challenge set)'),
       h('p', { class: 'small muted' }, `${CHALLENGE.n} extra cases written after an independent review found failures: ${CHALLENGE.balance.complete} complete answers, ${CHALLENGE.balance.incomplete} true-but-incomplete fragments, ${CHALLENGE.balance.mixed} true-start/false-ending answers, ${CHALLENGE.balance.contradiction} contradictions, ${CHALLENGE.balance.truncation} very long answers with a false ending. The set was frozen before the fixes and never used for tuning; the question's asked-about concept is supplied. It is separate from, and does not change, the held-out table above. Small, self-written, and the incomplete fragments are easy; treat as a regression suite, not proof.`),
-      h('table', {}, h('thead', {}, h('tr', {}, ['Checker', 'Non-complete answers wrongly accepted', 'Complete answers accepted', 'Abstained'].map((x) => h('th', {}, x)))),
+      h('p', { class: 'small' }, 'These saved results describe the previous literal-focus gate. The current reciprocal check re-ran this unchanged set: 0/40 non-complete answers accepted, 15/16 complete accepted, 25/56 self-checks. The historical output is preserved; these are small self-authored tests, not proof of reliable grading.'),
+      h('table', {}, h('thead', {}, h('tr', {}, ['Historical checker', 'Non-complete answers wrongly accepted', 'Complete answers accepted', 'Abstained'].map((x) => h('th', {}, x)))),
         h('tbody', {}, CHALLENGE.systems.map((x) => h('tr', {}, h('td', {}, x.system), h('td', {}, x.falseAcceptAllNonComplete), h('td', {}, x.completeAccepted), h('td', {}, x.abstained)))))),
     h('div', { class: 'card' }, h('h2', {}, 'How every question is checked'),
       h('p', {}, 'Whatever engine writes a question, the same span/overlap verifier decides whether it is shown. A question is kept only if all of these hold:'),
@@ -525,11 +560,12 @@ function viewTrust() {
 
 // keyboard: 1-4 choose, Enter = Good/Next
 document.addEventListener('keydown', (e) => {
-  if (S.tab !== 'practice' || !S.session || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
+  if (e.defaultPrevented || e.repeat || S.tab !== 'practice' || !S.session || /^(INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY)$/.test(document.activeElement?.tagName)) return;
   const se = S.session; const ch = activeChapter(); if (!ch || se.i >= se.queue.length) return;
   const q = ch.questions.find((x) => x.id === se.queue[se.i]);
-  if (!se.answered && q.type === 'mcq' && /^[1-4]$/.test(e.key) && q.options[+e.key - 1] != null) submitAnswer(+e.key - 1);
-  else if (se.answered && e.key === 'Enter' && se.answered.result !== 'check') commit('good'); // 'check' needs an explicit self-rating
+  if (se.checking) return;
+  if (!se.answered && q.type === 'mcq' && /^[1-4]$/.test(e.key) && q.options[+e.key - 1] != null) { e.preventDefault(); submitAnswer(+e.key - 1); }
+  else if (se.answered && e.key === 'Enter' && se.answered.result !== 'check') { e.preventDefault(); commit('good'); } // 'check' needs an explicit self-rating
 });
 
 render();

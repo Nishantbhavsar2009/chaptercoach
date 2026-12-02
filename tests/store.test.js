@@ -50,3 +50,32 @@ test('parseImport rejects wrong files and leaves state untouched; reports reject
   const { report } = store.parseImport(JSON.stringify({ v: 1, chapters: [chapter([goodMcq, bad])] }));
   assert.equal(report.questionsIn, 2); assert.equal(report.questionsOut, 1);
 });
+
+test('import preview counts all records omitted by limits, including rejected chapters', () => {
+  const qs = Array.from({ length: store.LIMITS.questions + 2 }, (_, i) => ({ ...goodMcq, id: `q${i}` }));
+  const chapters = [chapter(qs), { questions: [goodMcq] }, ...Array.from({ length: store.LIMITS.chapters }, (_, i) => ({ ...chapter([{ ...goodMcq, id: `other${i}` }]), id: `c${i + 2}` }))];
+  const { report } = store.parseImport(JSON.stringify({ v: 1, chapters }));
+  assert.equal(report.chaptersIn, chapters.length);
+  assert.equal(report.questionsIn, qs.length + 1 + store.LIMITS.chapters);
+  assert.equal(report.chaptersOut, store.LIMITS.chapters - 1);
+  assert.equal(report.questionsOut, store.LIMITS.questions + store.LIMITS.chapters - 2);
+});
+
+test('reserved or empty imported question IDs are rejected without replacing progress', () => {
+  const before = store.exportJSON();
+  for (const id of ['constructor', '__proto__', 'toString', 'hasOwnProperty', '', '   ']) {
+    assert.throws(() => store.parseImport(JSON.stringify({ v: 1, chapters: [chapter([{ ...goodMcq, id }])] })), /No valid chapters/);
+    assert.equal(store.exportJSON(), before);
+  }
+});
+
+test('duplicate or truncated-colliding question IDs never share a schedule', () => {
+  const prefix = 'x'.repeat(40);
+  const { next, report } = store.parseImport(JSON.stringify({ v: 1, chapters: [
+    chapter([goodMcq, { ...goodMcq }, { ...goodMcq, id: prefix + 'a' }, { ...goodMcq, id: prefix + 'b' }]),
+    { ...chapter([goodMcq]), id: 'another-chapter' },
+  ] }));
+  assert.deepEqual(next.chapters[0].questions.map((q) => q.id), ['q1', prefix]);
+  assert.equal(next.chapters.length, 1);
+  assert.equal(report.questionsIn, 5); assert.equal(report.questionsOut, 2);
+});

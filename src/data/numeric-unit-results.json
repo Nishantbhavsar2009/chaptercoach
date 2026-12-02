@@ -1,0 +1,249 @@
+{
+  "description": "Developer-authored diagnostic numeric/unit cases added during the follow-up fix, not independent held-out evidence. Each case has one diagnostic class. Complete and equivalent-unit cases express the source facts; number-error, unit-error, mixed-ending and long-late-contradiction cases must not be confirmed. Thresholds must not be tuned using these results.",
+  "thresholds": {
+    "contradiction": 0.5,
+    "entailment": 0.8,
+    "cos": 0.55,
+    "offTopicCos": 0.3,
+    "offTopicEntail": 0.3
+  },
+  "runtime": "Node WASM/CPU, q8, cached models only; not browser startup or student evidence",
+  "generatedAt": "2026-12-02T09:11:25.675Z",
+  "cases": 13,
+  "summary": {
+    "complete": {
+      "cases": 3,
+      "supported": 3,
+      "abstained": 0,
+      "rejected": 0
+    },
+    "number-error": {
+      "cases": 3,
+      "supported": 0,
+      "abstained": 3,
+      "rejected": 0
+    },
+    "unit-error": {
+      "cases": 3,
+      "supported": 0,
+      "abstained": 3,
+      "rejected": 0
+    },
+    "equivalent-unit": {
+      "cases": 2,
+      "supported": 0,
+      "abstained": 2,
+      "rejected": 0
+    },
+    "mixed-ending": {
+      "cases": 1,
+      "supported": 0,
+      "abstained": 1,
+      "rejected": 0
+    },
+    "long-late-contradiction": {
+      "cases": 1,
+      "supported": 0,
+      "abstained": 1,
+      "rejected": 0
+    }
+  },
+  "wronglyAccepted": [],
+  "rows": [
+    {
+      "id": "speed-full",
+      "class": "complete",
+      "focus": "speed",
+      "reference": "An object moving at a constant speed of 10 metres per second travels 50 metres in 5 seconds.",
+      "answer": "An object moving at a constant speed of 10 metres per second travels 50 metres in 5 seconds.",
+      "verdict": "supported",
+      "mode": "neural",
+      "sourceNLI": {
+        "contradiction": 0.0031863911782000006,
+        "entailment": 0.9840665443345676,
+        "neutral": 0.012747064487232373
+      },
+      "completenessNLI": {
+        "contradiction": 0.0031863911782000006,
+        "entailment": 0.9840665443345676,
+        "neutral": 0.012747064487232373
+      },
+      "cos": 1.0000001848056461,
+      "ms": 40
+    },
+    {
+      "id": "acceleration-full",
+      "class": "complete",
+      "focus": "acceleration",
+      "reference": "A force of 12 newtons acts on a mass of 3 kilograms, producing an acceleration of 4 metres per second squared.",
+      "answer": "A force of 12 newtons acts on a mass of 3 kilograms, producing an acceleration of 4 metres per second squared.",
+      "verdict": "supported",
+      "mode": "neural",
+      "sourceNLI": {
+        "contradiction": 0.005480692899687973,
+        "entailment": 0.978051178015791,
+        "neutral": 0.016468129084521086
+      },
+      "completenessNLI": {
+        "contradiction": 0.005480692899687973,
+        "entailment": 0.978051178015791,
+        "neutral": 0.016468129084521086
+      },
+      "cos": 1.0000001589967678,
+      "ms": 39
+    },
+    {
+      "id": "pressure-full",
+      "class": "complete",
+      "focus": "pressure",
+      "reference": "A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals.",
+      "answer": "A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals.",
+      "verdict": "supported",
+      "mode": "neural",
+      "sourceNLI": {
+        "contradiction": 0.0031169294011122446,
+        "entailment": 0.9846210795707472,
+        "neutral": 0.012261991028140642
+      },
+      "completenessNLI": {
+        "contradiction": 0.0031169294011122446,
+        "entailment": 0.9846210795707472,
+        "neutral": 0.012261991028140642
+      },
+      "cos": 1.0000002080355777,
+      "ms": 35
+    },
+    {
+      "id": "speed-number-error",
+      "class": "number-error",
+      "focus": "speed",
+      "reference": "An object moving at a constant speed of 10 metres per second travels 50 metres in 5 seconds.",
+      "answer": "An object moving at a constant speed of 20 metres per second travels 50 metres in 5 seconds.",
+      "verdict": "needs-check",
+      "mode": "quantities",
+      "sourceNLI": null,
+      "completenessNLI": null,
+      "cos": null,
+      "ms": 0
+    },
+    {
+      "id": "acceleration-number-error",
+      "class": "number-error",
+      "focus": "acceleration",
+      "reference": "A force of 12 newtons acts on a mass of 3 kilograms, producing an acceleration of 4 metres per second squared.",
+      "answer": "A force of 12 newtons acts on a mass of 3 kilograms, producing an acceleration of 3 metres per second squared.",
+      "verdict": "needs-check",
+      "mode": "quantities",
+      "sourceNLI": null,
+      "completenessNLI": null,
+      "cos": null,
+      "ms": 0
+    },
+    {
+      "id": "pressure-number-error",
+      "class": "number-error",
+      "focus": "pressure",
+      "reference": "A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals.",
+      "answer": "A force of 100 newtons spread over an area of 2 square metres produces a pressure of 5 pascals.",
+      "verdict": "needs-check",
+      "mode": "quantities",
+      "sourceNLI": null,
+      "completenessNLI": null,
+      "cos": null,
+      "ms": 0
+    },
+    {
+      "id": "speed-unit-error",
+      "class": "unit-error",
+      "focus": "speed",
+      "reference": "An object moving at a constant speed of 10 metres per second travels 50 metres in 5 seconds.",
+      "answer": "An object moving at a constant speed of 10 kilometres per second travels 50 metres in 5 seconds.",
+      "verdict": "needs-check",
+      "mode": "quantities",
+      "sourceNLI": null,
+      "completenessNLI": null,
+      "cos": null,
+      "ms": 0
+    },
+    {
+      "id": "acceleration-unit-error",
+      "class": "unit-error",
+      "focus": "acceleration",
+      "reference": "A force of 12 newtons acts on a mass of 3 kilograms, producing an acceleration of 4 metres per second squared.",
+      "answer": "A force of 12 newtons acts on a mass of 3 kilograms, producing an acceleration of 4 metres per second.",
+      "verdict": "needs-check",
+      "mode": "quantities",
+      "sourceNLI": null,
+      "completenessNLI": null,
+      "cos": null,
+      "ms": 0
+    },
+    {
+      "id": "pressure-unit-error",
+      "class": "unit-error",
+      "focus": "pressure",
+      "reference": "A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals.",
+      "answer": "A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 newtons.",
+      "verdict": "needs-check",
+      "mode": "quantities",
+      "sourceNLI": null,
+      "completenessNLI": null,
+      "cos": null,
+      "ms": 0
+    },
+    {
+      "id": "speed-equivalent-unit",
+      "class": "equivalent-unit",
+      "focus": "speed",
+      "reference": "An object moving at a constant speed of 10 metres per second travels 50 metres in 5 seconds.",
+      "answer": "An object moving at a constant speed of 36 kilometres per hour travels 50 metres in 5 seconds.",
+      "verdict": "needs-check",
+      "mode": "quantities",
+      "sourceNLI": null,
+      "completenessNLI": null,
+      "cos": null,
+      "ms": 0
+    },
+    {
+      "id": "pressure-equivalent-unit",
+      "class": "equivalent-unit",
+      "focus": "pressure",
+      "reference": "A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals.",
+      "answer": "A force of 100 newtons spread over an area of 2 square metres produces a pressure of 0.05 kilopascals.",
+      "verdict": "needs-check",
+      "mode": "quantities",
+      "sourceNLI": null,
+      "completenessNLI": null,
+      "cos": null,
+      "ms": 0
+    },
+    {
+      "id": "speed-mixed-ending",
+      "class": "mixed-ending",
+      "focus": "speed",
+      "reference": "An object moving at a constant speed of 10 metres per second travels 50 metres in 5 seconds.",
+      "answer": "An object moving at a constant speed of 10 metres per second travels 50 metres in 5 seconds. Its speed is therefore 20 metres per second.",
+      "verdict": "needs-check",
+      "mode": "quantities",
+      "sourceNLI": null,
+      "completenessNLI": null,
+      "cos": null,
+      "ms": 0
+    },
+    {
+      "id": "pressure-long-late-contradiction",
+      "class": "long-late-contradiction",
+      "focus": "pressure",
+      "reference": "A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals.",
+      "repeatReference": 15,
+      "ending": "The pressure in this example is therefore 5000 pascals rather than 50 pascals.",
+      "answer": "A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals. A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals. A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals. A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals. A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals. A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals. A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals. A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals. A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals. A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals. A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals. A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals. A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals. A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals. A force of 100 newtons spread over an area of 2 square metres produces a pressure of 50 pascals. The pressure in this example is therefore 5000 pascals rather than 50 pascals.",
+      "verdict": "needs-check",
+      "mode": "quantities",
+      "sourceNLI": null,
+      "completenessNLI": null,
+      "cos": null,
+      "ms": 0
+    }
+  ]
+}

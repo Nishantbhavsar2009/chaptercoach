@@ -27,23 +27,36 @@ export const storageWorks = () => storageOk;
 
 const str = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
 const num = (x, d = 0) => (Number.isFinite(x) ? x : d);
+const safeId = (x, n) => {
+  const id = str(x, n).trim();
+  return id && !Object.hasOwn(Object.prototype, id) ? id : '';
+};
 
 export function sanitize(o, { trustGrounding = true, report = null } = {}) {
   const s = empty();
   if (!o || typeof o !== 'object') return s;
-  if (report) report.chaptersIn = Array.isArray(o.chapters) ? o.chapters.length : 0;
+  if (report) {
+    report.chaptersIn = Array.isArray(o.chapters) ? o.chapters.length : 0;
+    report.questionsIn = (Array.isArray(o.chapters) ? o.chapters : []).reduce((n, c) => n + (Array.isArray(c?.questions) ? c.questions.length : 0), 0);
+  }
   s.clockOffsetDays = Math.max(0, Math.min(400, num(o.clockOffsetDays)));
   s.demo = !!o.demo;
   s.disputes = (Array.isArray(o.disputes) ? o.disputes : []).slice(-50).map((d) => ({ t: num(d?.t), qid: str(d?.qid, 40), verdict: str(d?.verdict, 20), answer: str(d?.answer, 300) }));
+  const chapterIds = new Set(), questionIds = new Set();
   for (const c of (Array.isArray(o.chapters) ? o.chapters : []).slice(0, LIMITS.chapters)) {
-    if (!c || typeof c.id !== 'string') continue;
+    const id = safeId(c?.id, 60);
+    if (!id || chapterIds.has(id)) continue;
     const ctext = str(c.text, LIMITS.textChars);
     const qin = (Array.isArray(c.questions) ? c.questions : []).slice(0, LIMITS.questions);
-    const questions = qin.filter((q) => validQuestion(q, ctext)).map((q) => cleanQuestion(q, trustGrounding));
-    if (report) { report.questionsIn += qin.length; report.questionsOut += questions.length; }
+    const questions = qin.filter((q) => validQuestion(q, ctext)).map((q) => cleanQuestion(q, trustGrounding)).filter((q) => {
+      if (questionIds.has(q.id)) return false;
+      questionIds.add(q.id); return true;
+    });
+    if (report) report.questionsOut += questions.length;
     if (!questions.length) continue; // a chapter with no valid question is dropped
+    chapterIds.add(id);
     s.chapters.push({
-      id: str(c.id, 60), title: str(c.title, 120) || 'Untitled chapter', text: str(c.text, LIMITS.textChars),
+      id, title: str(c.title, 120) || 'Untitled chapter', text: str(c.text, LIMITS.textChars),
       createdAt: num(c.createdAt), engine: str(c.engine, 60), questions, stats: c.stats && typeof c.stats === 'object' ? {
         candidates: num(c.stats.candidates), grounded: num(c.stats.grounded), dropped: num(c.stats.dropped), shown: num(c.stats.shown),
       } : null, sample: !!c.sample,
@@ -66,7 +79,7 @@ export function sanitize(o, { trustGrounding = true, report = null } = {}) {
 
 const squash = (x) => String(x).replace(/\s+/g, ' ').trim();
 export function validQuestion(q, chapterText) {
-  if (!q || typeof q.id !== 'string' || !['mcq', 'fill', 'explain', 'short'].includes(q.type)) return false;
+  if (!q || !safeId(q.id, 40) || !['mcq', 'fill', 'explain', 'short'].includes(q.type)) return false;
   if (typeof q.prompt !== 'string' || typeof q.answer !== 'string' || !q.prompt || !q.answer) return false;
   const ev = q.evidence;
   if (!ev || !Number.isInteger(ev.start) || !Number.isInteger(ev.end) || ev.start < 0 || ev.end <= ev.start || ev.end > chapterText.length) return false;
@@ -81,7 +94,7 @@ export function validQuestion(q, chapterText) {
 }
 function cleanQuestion(q, trustGrounding = true) {
   return {
-    id: str(q.id, 40), type: q.type, difficulty: Math.max(1, Math.min(3, num(q.difficulty, 2))), prompt: str(q.prompt, 600), answer: str(q.answer, 600),
+    id: safeId(q.id, 40), type: q.type, difficulty: Math.max(1, Math.min(3, num(q.difficulty, 2))), prompt: str(q.prompt, 600), answer: str(q.answer, 600),
     options: Array.isArray(q.options) ? q.options.slice(0, 6).map((o) => str(String(o), 200)) : undefined,
     answerIndex: Number.isInteger(q.answerIndex) ? q.answerIndex : undefined, focus: q.focus ? str(q.focus, 100) : undefined,
     requiredKeys: Array.isArray(q.requiredKeys) ? q.requiredKeys.slice(0, 8).map((k) => str(String(k), 80)) : undefined, hint: q.hint ? str(q.hint, 100) : undefined,

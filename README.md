@@ -1,9 +1,10 @@
 # ChapterCoach
 
-**Turn any textbook chapter into practice questions where every question shows its source sentence, then let spaced repetition decide what to revise.** Runs entirely in your browser: no account, no API key, no server.
+**Turn English factual textbook sections into source-linked practice, then let spaced repetition decide what to revise.** Runs in your browser: no account, no API key, no inference backend.
 
 - **Live demo:** https://chaptercoach.vercel.app
 - **Hackathon:** Teens in AI Global Challenge 2027, track *AI for Education & Access to Learning*
+- **Follow-up status (2 December 2026):** these fixes are local and have not been deployed or pushed. The existing live URL and screenshots describe an earlier build; browser/phone verification of this version remains outstanding.
 - ![question with highlighted source](docs/screenshots/03-answered-source-highlighted.png)
 ![answer-check lab](docs/screenshots/10-answer-check-lab.png)
 
@@ -13,17 +14,18 @@
 1. **Input:** pick a bundled sample chapter, paste text, or photograph a page (OCR with tesseract.js).
 2. **Generate:** MCQ, fill-in-the-blank and "explain" questions (about 4 in 10 are explanations), graded Easy/Medium/Hard. The UI always says which engine wrote them.
 3. **Span/overlap check:** each question's cited source span must exist, contain the answer, share wording with the question, and (MCQ) no wrong option may also be stated in the source; a negated stem is rejected unless the source is negated. This confirms the question *points at* a real sentence. It does **not** prove the meaning agrees with the sentence.
-4. **Practise, with neural answer checking (the core AI interaction):** for an explanation you write, an on-device **NLI model** asks whether the source sentence *supports* or *contradicts* what you wrote, MiniLM measures similarity and finds the closest corrective sentence in the chapter, and the result is combined conservatively: confirmed only when confident, otherwise **"needs checking"** and you compare with the highlighted source and rate yourself.
+4. **Practise, with neural answer checking (the core AI interaction):** an on-device **NLI model** checks source → answer support/contradiction. For focused practice questions it also checks answer → required source meaning, so repeating a focus word is insufficient and a paraphrase need not copy it. MiniLM measures similarity and retrieves a corrective sentence. Uncertainty returns **"needs checking"** for explicit self-rating. The reciprocal check is conservative and can withhold credit for a valid concise answer. Changed numerical quantities/units require self-check; this is not a unit-conversion calculator.
 5. **Schedule:** SM-2 spaced repetition decides what is due; self-rated "needs checking" answers feed it only after you rate them.
 6. **Forecast:** a 30-day retention forecast with a one-parameter forgetting-curve fit to the student's own answers.
 7. **Answer-check lab (tab):** type or pick an answer and see the old word-overlap marker next to the new neural check.
+8. **Loading controls:** download sizes appear before use (~23 MB embeddings + ~87 MB NLI). Cancel a practice/lab check, retry, or continue generation with reduced assistance. Cancelling stops waiting and ignores late results; model transfers/WASM calls can continue in the background. This does not guarantee a cold start within 30 seconds.
 
 ## AI used (all on-device, keyless)
 | Component | Model / tool | Role |
 |---|---|---|
 | Answer checking | `Xenova/nli-deberta-v3-xsmall` (ONNX port of cross-encoder/nli-deberta-v3-xsmall, Apache-2.0 base, ~87 MB 8-bit, labels 0=contradiction 1=entailment 2=neutral) via transformers.js, WASM | does the source support or contradict the student's explanation |
 | Embeddings | `Xenova/all-MiniLM-L6-v2` (8-bit ONNX), WASM | similarity to source/concept units, closest corrective sentence, MCQ distractor choice |
-| Question writer (default) | deterministic engine: sentence scoring, key terms, cloze/MCQ construction | always works, no WebGPU needed |
+| Question writer (default) | deterministic engine: sentence scoring, key terms, cloze/MCQ construction | lexical fallback, no WebGPU needed |
 | Question writer (experimental) | WebLLM + Llama-3.2-1B-Instruct or Qwen2.5-1.5B-Instruct (4-bit), WebGPU | optional ~0.7-1 GB download; weak, see below |
 | OCR | tesseract.js | photo to text |
 
@@ -39,22 +41,29 @@ No hosted LLM API is used (no keys; many hosted terms exclude under-18s). The qu
 | Original marker + MiniLM similarity | 92% (22/24, 95% CI 74-98%) | 25% (6/24, 95% CI 12-45%) | 88% (21/24, 95% CI 69-96%) | 0% (never abstains) |
 | NEW: MiniLM + NLI, conservative | 0% (0/24, 95% CI 0-14%) | 0% (0/24, 95% CI 0-14%) | 75% (18/24, 95% CI 55-88%) | 14% (10/72, 95% CI 8-24%) |
 
-- Latency per answer check: median **14 ms**, p95 17 ms in Node/WASM; about 80-120 ms warm in headless Chromium; **first use downloads about 110 MB (12 s on a fast desktop connection; slower on mobile)**.
+- Historical source-consistency latency: median **14 ms**, p95 17 ms in Node/WASM. Earlier developer logs reported about 80–120 ms warm in headless Chromium and about 12 s first use on a fast desktop connection. Those timings do not measure this follow-up's reciprocal check or phone performance. **First use downloads about 110 MB**; device/connectivity timing remains an owner check.
 - Abstention on correct paraphrases was 25% (6/24, 95% CI 12-45%): the checker prefers "needs checking" to a confident mistake.
 - **Scope:** this is a *source-consistency* benchmark (is the answer supported or contradicted by the source sentence?); it does not measure answer completeness (see Round 2) or learning. **Caveats:** n=24 per class so confidence intervals are wide; we wrote the benchmark ourselves; the contradictions (negation, antonym, swapped roles, wrong facts) are cleaner than real student errors; each reference is a single sentence; English only. The old marker + MiniLM similarity approved 22 of 24 contradictions, which is why the previous version was not safe to trust.
 - The held-out numbers are for the NLI+MiniLM combination with a conservative rule. A learner still gets the final say when it abstains.
 
-### Round 2: completeness, mixed answers and over-long answers (separate challenge set)
-An independent review found that (a) a vague but true fragment such as "A plant needs sunlight." earned full credit for a question about carbon dioxide, (b) an over-long answer with a false ending was confirmed because the NLI window silently truncated it, (c) "isn't carbon dioxide" and "carbon dioxide or oxygen" were accepted as fill-in answers. Fixes: the question's asked-about concept must be addressed before "supported" is awarded (otherwise "needs checking"), pairs over 256 tokens are never scored (and answers are limited to 600 characters), contractions/alternatives/hedges are rejected or self-checked, inference errors and timeouts fall back to self-check. `benchmark/challenge.json` (56 cases: 16 complete, 16 incomplete, 8 mixed, 8 contradictions, 8 truncation) was written and frozen in git (sha256 checked) **before** the fixes, was never used for tuning, and is reported separately; the held-out table above is unchanged. `npm run assess:challenge` reproduces it.
+### Historical Round 2: completeness, mixed answers and over-long answers
+The review found true-but-vague fragments receiving credit, silent NLI truncation, and negated/alternative fill answers passing. The earlier Round 2 added a literal-focus gate, full-pair 256-token overflow detection and stricter fill marking. Its frozen `benchmark/challenge.json` has 56 cases and stays unchanged. The table below preserves the **historical** result; it does not describe the current reciprocal checker. Run `node scripts/challenge-eval.mjs` without `--write` to evaluate current code without replacing the historical output.
 
 | Checker | Non-complete answers wrongly accepted | Complete answers accepted | Abstained |
 |---|---|---|---|
 | Lexical baseline (original marker, no model) | 50% (20/40, 95% CI 35-65%) | 56% (9/16, 95% CI 33-77%) | 0% |
 | Original marker + MiniLM similarity | 58% (23/40, 95% CI 42-71%) | 100% (16/16, 95% CI 81-100%) | 0% |
 | Round-1 system (NLI+MiniLM, no completeness gate, truncating) | 10% (4/40, 95% CI 4-23%) | 100% (16/16, 95% CI 81-100%) | 36% (20/56, 95% CI 24-49%) |
-| Round-2 system (+ focus gate, overflow abstention) | 0% (0/40, 95% CI 0-9%) | 100% (16/16, 95% CI 81-100%) | 43% (24/56, 95% CI 31-56%) |
+| Historical Round-2 (+ literal-focus gate, overflow abstention) | 0% (0/40, 95% CI 0-9%) | 100% (16/16, 95% CI 81-100%) | 43% (24/56, 95% CI 31-56%) |
 
 Caveats: self-written; the incomplete fragments are easy cases; the "round-1" row emulates the earlier behaviour with a truncating wrapper. The exact review failures are also pinned by `scripts/regress-review2.mjs` (real models) and the unit tests.
+
+### Current completeness and quantity diagnostics
+Cached real-model reruns on 2 December reproduced the 72-case source-consistency counts. On the unchanged 56-case challenge, the current reciprocal checker accepted **0/40 non-complete and 15/16 complete answers**, with **25/56 self-checks**. This is stricter than the historical gate.
+
+The separate **16-case developer-authored diagnostic**, added during this fix, accepted **0/8 incomplete fragments**, **4/7 full paraphrases** and **0/1 valid concise answers**; every other response required self-check. It includes full paraphrases without literal focus words and incomplete responses that do contain them. These are diagnostic cases, not independent held-out or student evidence. See [method, tradeoffs and results](docs/COMPLETENESS_RESULTS.md).
+
+A separate **13-case numeric/unit diagnostic** covers number/unit errors, equivalent units, mixed endings and late contradictions. It exposed confident false rejections of valid unit conversions; a conservative quantity guard now sends changed quantities/units to self-check. See [per-class results and limits](docs/NUMERIC_UNIT_RESULTS.md). Thresholds were unchanged; no frozen benchmark files or historical result files were edited. Independent student labels remain outstanding.
 
 ### Question span/overlap check (not a truth check)
 `npm run eval` (`src/data/eval-results.json`, also in the *Trust* tab). On the 3 bundled chapters **39 of 40 candidate questions passed** (high by construction: the rules engine builds each question from a sentence). The verifier rejected 126/126 synthetic corruptions and accepted 30/30 clean questions, but the lexical-only verifier passes these too, so they say nothing about neural benefit.
@@ -70,9 +79,14 @@ The forecast is a model-based estimate and does not measure real learning. "Load
 npm install
 npm run dev        # http://localhost:5173
 npm test           # unit tests (SM-2, forecast, marking, text)
+npm run test:coverage # instrumented source-module coverage; not full browser/UI coverage
 npm run eval       # span/overlap evaluation (downloads the 23 MB embedding model in Node)
 npm run assess:heldout   # answer-assessment benchmark (also downloads the 87 MB NLI model)
 npm run assess:challenge # round-2 challenge set
+node scripts/completeness-eval.mjs # new diagnostic, cached models only, no output writes
+node scripts/numeric-unit-eval.mjs # separate quantity diagnostic, cached models only
+npm run build && npm run preview -- --port 4173 # keep preview running in another terminal
+BASE_URL=http://localhost:4173 npm run test:browser # focused workflows, blocked external model requests
 npx playwright install chromium && BASE_URL=http://localhost:4173 node scripts/e2e.mjs   # after `npm run build && npm run preview`
 ```
 
@@ -84,6 +98,8 @@ Chapter text, photos and answers never leave the device. Only model/OCR files ar
 
 ## Limits
 English only; cloze-style questions from definitional sentences; distractors can occasionally also be defensible; chapters up to 30,000 characters.
+
+No app-shell service worker is installed. Already-loaded features run locally and cached models may work in an open tab, but reliable offline reopening is not promised. Mobile Trust tables have keyboard-focusable scrolling containers; physical-phone layout, accessibility and cold/cached performance still need verification. The Node UI integration harness tests actual app control flow with mocked model providers; it does not establish browser layout or model quality.
 
 ## Licences
 Code: MIT. Sample chapters: original text written for this project, CC0. Models keep their own licences (MiniLM Apache-2.0, Llama 3.2 community licence, Qwen2.5 Apache-2.0).
