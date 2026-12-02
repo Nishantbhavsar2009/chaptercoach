@@ -284,3 +284,17 @@ test('invalid and dismissed imports preserve current data; accepted sanitised im
   await reload.click('2 · Practice'); assert.match(reload.text(), /Question 1 of/);
   await flush();
 });
+
+test('instant sample start shows questions with no model download, and the AI status panel offers the checker', async () => {
+  let embeddingLoads = 0, nliLoads = 0;
+  const app = await launchApp({ loadEmbedder: async () => { embeddingLoads++; return { embed: async (items) => items.map(() => [1, 0]) }; }, loadNLI: async () => { nliLoads++; return { classify: async () => [{ entailment: 0.98, contradiction: 0.01, neutral: 0.01 }] }; } });
+  assert.match(app.text(), /See it work in 10 seconds/);
+  await app.click('▶ Start the Photosynthesis sample (instant, no download)'); await app.settle();
+  assert.match(app.text(), /Question 1 of/);
+  assert.match(app.text(), /Instant start/);
+  assert.match(app.text(), /On-device AI status/);
+  assert.equal(embeddingLoads, 0, 'quick start must not download embeddings');
+  assert.equal(nliLoads, 0, 'quick start must not auto-download the NLI model without an unmetered connection');
+  await app.click('Load the AI answer checker now (~110 MB, once)'); await app.settle();
+  assert.equal(embeddingLoads, 1); assert.equal(nliLoads, 1);
+});

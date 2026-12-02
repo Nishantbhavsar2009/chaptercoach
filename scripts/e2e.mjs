@@ -32,7 +32,7 @@ async function newPage(opts = {}) {
   await page.screenshot({ path: `${SHOTS}/01-home.png` });
 
   const t0 = Date.now();
-  await page.getByRole('button', { name: /Photosynthesis/ }).click();
+  await page.locator('.samples').getByRole('button', { name: /Photosynthesis/ }).click();
   await page.waitForSelector('text=Question 1 of', { timeout: 180000 });
   const secs = ((Date.now() - t0) / 1000).toFixed(1);
   const flash = await page.locator('.status').first().innerText();
@@ -110,6 +110,27 @@ async function newPage(opts = {}) {
   check('trust tab renders eval table', true);
 
   // mobile
+  await ctx.close();
+}
+
+// ---------- 1b. instant quick start on a phone: questions + source highlight with no model download ----------
+{
+  const { ctx, page } = await newPage({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
+  const requested = [];
+  page.on('request', (r) => requested.push(r.url()));
+  await page.goto(BASE);
+  const t0 = Date.now();
+  await page.getByRole('button', { name: /Start the Photosynthesis sample/ }).click();
+  await page.waitForSelector('text=Question 1 of', { timeout: 15000 });
+  const ms = Date.now() - t0;
+  check('quick start shows questions fast with no model download', ms < 5000 && !requested.some((u) => /huggingface|hf\.co|ort-wasm/.test(u)), `${ms} ms`);
+  await page.locator('.opts button').first().click();
+  await page.waitForSelector('#srcmark');
+  check('answering highlights the source sentence', await page.locator('#srcmark').count() === 1);
+  check('AI status panel visible in practice', await page.getByRole('heading', { name: 'On-device AI status' }).isVisible());
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
+  check('quick start: no horizontal overflow on a phone', !overflow);
+  await page.screenshot({ path: `${SHOTS}/00-quickstart-mobile.png`, fullPage: true });
   await ctx.close();
 }
 
