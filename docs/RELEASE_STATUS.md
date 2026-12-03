@@ -1,4 +1,18 @@
-# Release evidence — 2 December 2026
+# Release evidence
+
+## Current publication: 3 December 2026
+| Field | Value |
+|---|---|
+| Published commit | `ae3823b` (accessibility and presentation polish on top of Round-4 `65f18da`) |
+| Vercel deployment | `dpl_CMESZzT4rKpR2EmPhgGLzheSLeYr`, aliased to https://chaptercoach.vercel.app |
+| Live bundle | `assets/index-Cn8G10lC.js`, identical to a local `npm run build` of `ae3823b` |
+| Automated checks on the live URL | `scripts/e2e.mjs`: 21/21 (headless Chromium, laptop, 3 Dec 2026). Cold first neural check, including the ~110 MB model transfer, took 6.9 s on this laptop's connection; a warm check took 123 ms. These are desktop numbers, not phone evidence |
+| Accessibility | Lighthouse (default mobile emulation, 3 runs): accessibility 94 → 100; best practices 100 → 100; SEO 100 → 100; performance median 100 → 100 (one "before" run scored 75 under heavy machine load). axe-core: 0 violations across 9 desktop/phone states, light and dark (`scripts/media/axe.mjs`) |
+| Gallery/video source | `media/gallery` and the draft video were captured from this build |
+
+Before the 3 December pass, the live bundle hash matched a local build of `65f18da`, so the Round-4 changes were already public before this pass. Still not verified: a physical modest phone, a screen reader, and cold/cached timings on mobile data. The owner must check those before submitting.
+
+## Earlier record: 2 December 2026 (historical)
 
 The current Round-4 workspace is **local only**, based on commit `9ec0fcc` (2 December 2026, 19:48 IST). No commit, push or deployment was performed in this pass. The public URL is https://chaptercoach.vercel.app, but parity with these changes is unverified.
 

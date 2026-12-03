@@ -2,11 +2,13 @@
 
 **Turn English factual textbook sections into source-linked practice, then let spaced repetition decide what to revise.** Runs in your browser: no account, no API key, no inference backend.
 
-- **Existing public demo (earlier build):** https://chaptercoach.vercel.app
+- **Live demo:** https://chaptercoach.vercel.app (no login)
 - **Hackathon:** Teens in AI Global Challenge 2027, track *AI for Education & Access to Learning*
-- **Round-4 status (2 December 2026):** this pass is local only, based on `9ec0fcc`. Earlier notes report a 2 December deployment; its exact published commit/build was not independently established. No current/live parity is claimed. See [release evidence](docs/RELEASE_STATUS.md). Screenshots and earlier browser results are historical.
-- ![question with highlighted source](docs/screenshots/03-answered-source-highlighted.png)
-![answer-check lab](docs/screenshots/10-answer-check-lab.png)
+- **Release status (3 December 2026):** the live site serves commit `ae3823b`, Vercel deployment `dpl_CMESZzT4rKpR2EmPhgGLzheSLeYr`. That build includes the Round-4 checker changes plus an accessibility pass. Automated smoke test: 21/21 on the live URL (headless Chromium on a laptop; not a phone). See [release evidence](docs/RELEASE_STATUS.md).
+
+![ChapterCoach demo: an answer that swaps force for torque gets "Needs checking", the cited source sentence is highlighted, and the revised answer is accepted](media/hero.gif)
+
+*Recorded from the live site in headless Chromium, sped up 2×. The models were already cached. More stills: [media/gallery](media/gallery/CAPTIONS.md).*
 
 > Built with Claude Code and Codex. Automated checks and limitations are documented; owner review of the final release is pending.
 
@@ -117,7 +119,7 @@ Chapter text, photos and answers never leave the device. Only model/OCR files ar
 ## Limits
 English only; cloze-style questions from definitional sentences; distractors can occasionally also be defensible; chapters up to 30,000 characters.
 
-No app-shell service worker is installed. Already-loaded features run locally and cached models may work in an open tab, but reliable offline reopening is not promised. Mobile Trust tables have keyboard-focusable scrolling containers; physical-phone layout, accessibility and cold/cached performance still need verification. The Node UI integration harness tests actual app control flow with mocked model providers; it does not establish browser layout or model quality.
+No app-shell service worker is installed. Already-loaded features run locally and cached models may work in an open tab, but reliable offline reopening is not promised. Mobile Trust tables have keyboard-focusable scrolling containers. Automated accessibility checks on the live build, 3 December 2026: Lighthouse accessibility 100 (94 before this pass); axe-core found 0 violations across 9 desktop/phone states in light and dark mode (`node scripts/media/axe.mjs <url> out.json`). Automated checks do not replace screen-reader or physical-phone testing; those, and cold/cached phone performance, still need verification. The Node UI integration harness tests actual app control flow with mocked model providers; it does not establish browser layout or model quality.
 
 ## Licences
 Code: MIT. Sample chapters: original text written for this project, CC0. Models keep their own licences (MiniLM Apache-2.0, Llama 3.2 community licence, Qwen2.5 Apache-2.0).

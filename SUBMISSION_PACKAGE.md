@@ -1,6 +1,6 @@
 # SUBMISSION PACKAGE — ChapterCoach (Teens in AI Global Challenge 2027)
 
-**Preparation status — Round 4, 2 December 2026:** local workspace based on `9ec0fcc`; no commit, push or deployment in this pass. Earlier publication was reported, but its deployed build identity and parity are unverified. This is a draft for the owner, not a ready-to-submit description of verified live behavior. See [release status](docs/RELEASE_STATUS.md). Student trial, independent labels, real-device timings and video remain outstanding.
+**Preparation status (3 December 2026):** the live site serves commit `ae3823b` (Vercel `dpl_CMESZzT4rKpR2EmPhgGLzheSLeYr`). That build has the Round-4 checker plus an accessibility pass. Automated live smoke test: 21/21. See [release status](docs/RELEASE_STATUS.md). Still outstanding: the student trial, independent labels, physical-phone timings, and the final narrated video with a real textbook photo.
 
 - **Repo (public):** https://github.com/Nishantbhavsar2009/chaptercoach
 - **Live demo:** https://chaptercoach.vercel.app (no login, no sign-up)
@@ -35,10 +35,10 @@
 
 **AI-use disclosure:** Built with Claude Code and Codex. Automated checks and limitations are documented; owner review of the final release is pending.
 
-**Judging fit (official weights):** Best AI Use & Ethics 25% (local neural checking, abstention, separate measured evaluations and caveats); Social Impact 25% (free, no account/API key, local processing, English factual sections; AI checking first use needs ~110 MB; quick practice/self-check need no model download; no trial yet, protocol in docs/STUDENT_TRIAL.md); Coding 20% (unit/integration tests, frozen evaluations and opt-in browser workflows); UX & Accessibility 15% (labelled controls, keyboard ratings, cancel/retry, scrollable Trust tables; physical-phone verification pending); Creativity 15% (source-linked checking plus explicit recall scheduling).
+**Judging fit (official weights):** Best AI Use & Ethics 25% (local neural checking, abstention, separate measured evaluations and caveats); Social Impact 25% (free, no account/API key, local processing, English factual sections; AI checking first use needs ~110 MB; quick practice/self-check need no model download; no trial yet, protocol in docs/STUDENT_TRIAL.md); Coding 20% (unit/integration tests, frozen evaluations and opt-in browser workflows); UX & Accessibility 15% (labelled controls, landmarks, keyboard ratings, reduced-motion support, cancel/retry, scrollable Trust tables; Lighthouse accessibility 100 and 0 axe-core violations across 9 desktop/phone states on the live build; screen-reader and physical-phone verification pending); Creativity 15% (source-linked checking plus explicit recall scheduling).
 
 ## Testing instructions for judges
-These instructions describe the local Round-4 build; verify publication parity before using them for the public submission.
+On 3 December 2026, the draft-video script ran steps 2–6 against the live build `ae3823b`, and `scripts/e2e.mjs` covered OCR from step 7 (headless Chromium, laptop). Re-check on the final published build before submitting. Judges can use https://chaptercoach.vercel.app instead of step 1.
 
 1. Run `npm install`, `npm run dev`, then open the local URL. No account or key is required.
 2. Choose **Try a Motion explanation (instant practice)**. It opens a normal generated explanation asking what acceleration depends on, without model transfer.
@@ -48,7 +48,13 @@ These instructions describe the local Round-4 build; verify publication parity b
 6. Open **Trust & method**. The current panel reports false approvals, false rejection and abstention separately; historical tables stay labelled historical. A valid CO2/H2O paraphrase still fails in the new diagnostic.
 7. For your own text, paste an English factual section or upload a page; inspect OCR text before generating. Source checks locate spans rather than prove truth. Retry/cancel and reduced assistance remain available.
 
+## Devpost gallery (ready to upload)
+Six 1600×900 PNGs and a 1:1 thumbnail are in [`media/gallery/`](media/gallery/CAPTIONS.md), captured from the live build on 3 December 2026. Captions and upload order are in `media/gallery/CAPTIONS.md`. A 9-second hero GIF (`media/hero.gif`, 1.6 MB) shows the torque → self-check → revise loop; use it as the README/Devpost header. The simulated forecast history is labelled SIMULATED in the image and the caption. Phone images come from a viewport, not a physical phone.
+
 ## Demo video script (target 2:55; owner must record)
+
+**Silent draft available locally (not uploaded, not committed):** `media/video/draft-demo.mp4` (2:56, 1280×720, silent), `draft-demo-captioned.mp4` (the voiceover lines below burned in as captions) and `draft-demo.srt` (the same lines, timed to the shots). A Playwright script drove the live site through the shot list below; the models were pre-cached, so it does not show a cold download. Regenerate it with `node scripts/media/video.mjs <url> <profile-dir> <out-dir>`, then run `captions.mjs` and `encode-captioned.sh`. It is a **pacing guide to narrate over**. The final video should use your own voice and, ideally, a real textbook photo through OCR. In the draft's captions, one line differs from the table: "This recording must state whether models were already cached" became "In this draft recording the models were already cached." Do not publish the draft as-is.
+
 
 | Time | Show | Voiceover |
 |---|---|---|
@@ -69,7 +75,8 @@ Record only behavior reproduced on the final published build. Replace the device
 - [ ] **Fill in the organisers' prize registration form** (linked on the hackathon overview page); required to be eligible for prizes.
 - [ ] Re-read the official rules page for anything that changed (AI core component, age, team size 1-5).
 - [ ] After separately authorized publication, verify the final live URL on laptop and a modest phone. Record cold/cached sample → explanation → explicit rating → next review times, model transfer sizes, cancelled/failing load fallback, and Trust table scrolling. Do not copy historical desktop timings as current phone evidence.
-- [ ] Record the 2-5 min demo video from the script (use your own voice), upload to YouTube/Vimeo as public or unlisted, paste the link.
+- [ ] Record the 2-5 min demo video from the script (use your own voice). Use `media/video/draft-demo-captioned.mp4` as a pacing guide, and photograph a real textbook page for the OCR shot. State whether the models were cached. Upload to YouTube/Vimeo as public or unlisted and paste the link.
+- [ ] Upload the six gallery images and the square thumbnail from `media/gallery/`, with the captions in `CAPTIONS.md`.
 - [ ] Paste the Devpost fields above, add repo + live URLs, tags, choose the track *AI for Education & Access to Learning*, choose a team name.
 - [ ] Optional but valuable: run the 5-8 student pilot in docs/STUDENT_TRIAL.md and add the real counts (with sample size) to the write-up; otherwise say no trial was run.
 - [ ] Keep simulated history labelled SIMULATED. Record actual trial outcomes separately; never relabel generated data as real usage.
