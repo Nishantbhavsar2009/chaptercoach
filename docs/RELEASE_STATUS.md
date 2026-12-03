@@ -9,6 +9,8 @@
 | Automated checks | `npm test` 125/125; `scripts/e2e.mjs` 21/21 on the local dist (python http.server) and 21/21 on the live URL (headless Chromium, laptop). Live cold first neural check 6.1 s locally served / warm ~135 ms; desktop numbers only |
 | Not re-run | Lighthouse/axe (no UI markup changed), gallery and video (captured from `ae3823b`; the checker change does not alter those shots' verdicts but they were not re-captured) |
 
+`docs/screenshots/` (8 PNGs) were overwritten by `scripts/e2e.mjs` during the live run above, so they now show the Round-5 live build (headless Chromium), replacing the older pre-Round-4 captures described further down.
+
 Still not verified: a physical phone, a screen reader, cold/cached timings on mobile data.
 
 ## Previous publication: 3 December 2026 (presentation polish, historical)
