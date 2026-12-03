@@ -64,7 +64,7 @@ test('answers longer than the NLI window are never confirmed (no silent truncati
 });
 test('inference errors degrade to self-check instead of throwing', async () => {
   const boom = { classify: async () => { throw new Error('Inference failed'); } };
-  const m = await markAnswer(q1, 'Carbon dioxide is one of three things a plant needs.', { nli: boom, embedder: emb });
+  const m = await markAnswer(q1, 'Carbon dioxide is one of the things a plant needs.', { nli: boom, embedder: emb });
   assert.equal(m.result, 'check'); assert.equal(m.assessment.mode, 'error');
 });
 

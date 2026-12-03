@@ -10,7 +10,7 @@ import { scientificChange, shortAnswerKey } from './science-safety.js';
 import { assessAnswer, quantitiesMatch, THRESH } from './assess.js';
 
 /** @returns {Promise<{result:'correct'|'partial'|'wrong'|'check', score:number, note:string, assessment?:object}>} */
-export async function markAnswer(q, response, { embedder = null, nli = null, signal, timeoutMs } = {}) {
+export async function markAnswer(q, response, { embedder = null, nli = null, signal, timeoutMs, context = [] } = {}) {
   if (q.type === 'mcq') {
     const ok = response === q.answerIndex;
     return { result: ok ? 'correct' : 'wrong', score: ok ? 1 : 0, note: ok ? '' : `Correct answer: ${q.options[q.answerIndex]}` };
@@ -31,8 +31,8 @@ export async function markAnswer(q, response, { embedder = null, nli = null, sig
   }
 
   // explain
-  const a = await assessAnswer({ answer: text, reference: q.answer, focus: q.focus ?? '' }, { embedder, nli, signal, timeoutMs });
-  const pending = a.mode === 'error' ? 'The answer check failed to run, so please self-check: compare with the source and rate yourself.' : a.mode === 'science-safety' ? `A scientific term, formula, operator or relationship may differ (${a.scienceChange}). The checker cannot safely verify this change: compare with the source and rate yourself.` : a.mode === 'quantities' ? 'The quantities or units differ from the source. This checker cannot verify arithmetic or unit conversions: compare with the source and rate yourself.' : a.mode === 'too-long' ? 'Your answer is too long to check reliably. Shorten it to a sentence or two, or compare with the source and rate yourself.' : a.focusMissing ? `The checker could not confirm the required meaning about “${q.focus}”. Your answer may be incomplete or a valid concise paraphrase. Compare with the source and rate yourself.` : nli ? 'Not sure: the checker could not confirm or reject this. Compare with the source and rate yourself.' : 'Free-text answers are self-checked in this mode (the answer-checking model is not loaded). Compare with the source and rate yourself.';
+  const a = await assessAnswer({ answer: text, reference: q.answer, focus: q.focus ?? '', context }, { embedder, nli, signal, timeoutMs });
+  const pending = a.mode === 'error' ? 'The answer check failed to run, so please self-check: compare with the source and rate yourself.' : a.mode === 'science-safety' ? `A scientific term, formula, operator, relationship or condition may differ (${a.scienceChange}). The checker cannot safely verify this change: compare with the source and rate yourself.` : a.mode === 'source-conflict' ? `Your answer may conflict with another sentence in the source: “${a.conflict}” The checker will not mark it correct. Compare with the source and rate yourself.` : a.mode === 'quantities' ? 'The quantities or units differ from the source. This checker cannot verify arithmetic or unit conversions: compare with the source and rate yourself.' : a.mode === 'too-long' ? 'Your answer is too long to check reliably. Shorten it to a sentence or two, or compare with the source and rate yourself.' : a.focusMissing ? `The checker could not confirm the required meaning about “${q.focus}”. Your answer may be incomplete or a valid concise paraphrase. Compare with the source and rate yourself.` : nli ? 'Not sure: the checker could not confirm or reject this. Compare with the source and rate yourself.' : 'Free-text answers are self-checked in this mode (the answer-checking model is not loaded). Compare with the source and rate yourself.';
   const map = { supported: ['correct', 1, 'Matches the source sentence (checked by an on-device NLI model).'], contradicted: ['wrong', 0, 'This contradicts the source sentence.'],
     incomplete: ['wrong', 0, a.missing.length ? `Missing: ${a.missing.slice(0, 2).join('; ')}` : 'This does not address the source sentence.'],
     'needs-check': ['check', 0.5, pending] }[a.verdict];

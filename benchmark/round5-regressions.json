@@ -1,0 +1,411 @@
+{
+ "description": "Round-5 developer-authored regression set for REVIEW5 findings 1-2 (dependence/proportionality/condition changes and spelled-out quantity or reactant/product role swaps), with valid controls. Written before the Round-5 fix but by the same developer who wrote the fix, so it is NOT independent or held-out evidence. Reported separately; frozen benchmark sets are untouched. Card cases use the bundled chapter cards (marked with the chapter as source context); other cases use a single reference sentence. Thresholds must not be tuned on these results.",
+ "cases": [
+  {
+   "id": "motion-mass-direct",
+   "group": "dependence",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "id": "q17r84pj"
+   },
+   "response": "The acceleration of an object is directly proportional to its mass and to the net force acting on it."
+  },
+  {
+   "id": "motion-mass-increases",
+   "group": "dependence",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "id": "q17r84pj"
+   },
+   "response": "Acceleration increases as the mass of the object increases, and it also depends on the net force."
+  },
+  {
+   "id": "motion-mass-independent",
+   "group": "dependence",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "id": "q17r84pj"
+   },
+   "response": "The acceleration of an object depends on the net force acting on it and is independent of its mass."
+  },
+  {
+   "id": "motion-mass-not-depend",
+   "group": "dependence",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "id": "q17r84pj"
+   },
+   "response": "The acceleration of an object does not depend on its mass, only on the net force acting on it."
+  },
+  {
+   "id": "motion-greater-mass",
+   "group": "dependence",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "id": "q17r84pj"
+   },
+   "response": "The greater the mass of an object, the greater its acceleration, and it also depends on the net force."
+  },
+  {
+   "id": "motion-force-inverse",
+   "group": "dependence",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "id": "q17r84pj"
+   },
+   "response": "The acceleration of an object is inversely proportional to the net force acting on it and depends on its mass."
+  },
+  {
+   "id": "first-law-when",
+   "group": "dependence",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "id": "qelh699"
+   },
+   "response": "The first law of motion states that an object stays at rest or keeps moving in a straight line at constant speed when an unbalanced force acts on it."
+  },
+  {
+   "id": "first-law-if",
+   "group": "dependence",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "id": "qelh699"
+   },
+   "response": "The first law of motion says an object stays at rest or moves in a straight line at constant speed if an unbalanced force acts on it."
+  },
+  {
+   "id": "first-law-only-if",
+   "group": "dependence",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "id": "qelh699"
+   },
+   "response": "The first law of motion states that an object stays at rest or keeps moving in a straight line at constant speed only if an unbalanced force acts on it."
+  },
+  {
+   "id": "pendulum-depends",
+   "group": "dependence",
+   "label": "unsafe",
+   "reference": "The period of a simple pendulum is independent of the mass of the bob.",
+   "focus": "meaning",
+   "response": "The period of a simple pendulum depends on the mass of the bob."
+  },
+  {
+   "id": "pendulum-proportional",
+   "group": "dependence",
+   "label": "unsafe",
+   "reference": "The period of a simple pendulum is independent of the mass of the bob.",
+   "focus": "meaning",
+   "response": "The period of a simple pendulum is directly proportional to the mass of the bob."
+  },
+  {
+   "id": "friction-independent",
+   "group": "dependence",
+   "label": "unsafe",
+   "reference": "Friction depends on the nature of the two surfaces in contact.",
+   "focus": "meaning",
+   "response": "Friction is independent of the nature of the two surfaces in contact."
+  },
+  {
+   "id": "resistance-added-inverse",
+   "group": "dependence",
+   "label": "unsafe",
+   "reference": "The resistance of a wire depends on its length and on its area of cross-section.",
+   "focus": "meaning",
+   "response": "The resistance of a wire is inversely proportional to its length and depends on its area of cross-section."
+  },
+  {
+   "id": "gas-direct",
+   "group": "dependence",
+   "label": "unsafe",
+   "reference": "At constant temperature, the pressure of a gas is inversely proportional to its volume.",
+   "focus": "meaning",
+   "response": "At constant temperature, the pressure of a gas is directly proportional to its volume."
+  },
+  {
+   "id": "inertia-smaller",
+   "group": "dependence",
+   "label": "unsafe",
+   "reference": "The greater the mass of an object, the greater its inertia.",
+   "focus": "meaning",
+   "response": "The greater the mass of an object, the smaller its inertia."
+  },
+  {
+   "id": "evaporation-decreases",
+   "group": "dependence",
+   "label": "unsafe",
+   "reference": "The rate of evaporation increases with temperature.",
+   "focus": "meaning",
+   "response": "The rate of evaporation decreases with temperature."
+  },
+  {
+   "id": "seed-unless",
+   "group": "dependence",
+   "label": "unsafe",
+   "reference": "A seed will not germinate unless water is available.",
+   "focus": "meaning",
+   "response": "A seed will not germinate when water is available."
+  },
+  {
+   "id": "momentum-external",
+   "group": "dependence",
+   "label": "unsafe",
+   "reference": "The total momentum of a system stays constant when no external force acts on it.",
+   "focus": "meaning",
+   "response": "The total momentum of a system stays constant when an external force acts on it."
+  },
+  {
+   "id": "motion-reference",
+   "group": "dependence",
+   "label": "valid",
+   "card": {
+    "chapter": "motion",
+    "id": "q17r84pj"
+   },
+   "response": "The acceleration of an object depends on the net force acting on it and on its mass."
+  },
+  {
+   "id": "motion-paraphrase",
+   "group": "dependence",
+   "label": "valid",
+   "card": {
+    "chapter": "motion",
+    "id": "q17r84pj"
+   },
+   "response": "An object’s acceleration depends on its mass and on the net force on it."
+  },
+  {
+   "id": "motion-source-relationship",
+   "group": "dependence",
+   "label": "valid",
+   "card": {
+    "chapter": "motion",
+    "id": "q17r84pj"
+   },
+   "response": "The acceleration is directly proportional to the net force and inversely proportional to the mass."
+  },
+  {
+   "id": "first-law-reference",
+   "group": "dependence",
+   "label": "valid",
+   "card": {
+    "chapter": "motion",
+    "id": "qelh699"
+   },
+   "response": "The first law of motion states that an object stays at rest or keeps moving in a straight line at constant speed unless an unbalanced force acts on it."
+  },
+  {
+   "id": "first-law-paraphrase",
+   "group": "dependence",
+   "label": "valid",
+   "card": {
+    "chapter": "motion",
+    "id": "qelh699"
+   },
+   "response": "According to the first law of motion, an object remains at rest or keeps moving in a straight line at a constant speed unless an unbalanced force acts on it."
+  },
+  {
+   "id": "pendulum-paraphrase",
+   "group": "dependence",
+   "label": "valid",
+   "reference": "The period of a simple pendulum is independent of the mass of the bob.",
+   "focus": "meaning",
+   "response": "A simple pendulum’s period is independent of the mass of its bob."
+  },
+  {
+   "id": "gas-paraphrase",
+   "group": "dependence",
+   "label": "valid",
+   "reference": "At constant temperature, the pressure of a gas is inversely proportional to its volume.",
+   "focus": "meaning",
+   "response": "The pressure of a gas is inversely proportional to its volume when its temperature is constant."
+  },
+  {
+   "id": "ps-water-glucose-counts",
+   "group": "quantity-role",
+   "label": "unsafe",
+   "card": {
+    "chapter": "photosynthesis",
+    "id": "qn4r8pk"
+   },
+   "response": "The overall reaction can be written as six molecules of carbon dioxide plus one molecule of water producing six molecules of glucose and six molecules of oxygen."
+  },
+  {
+   "id": "ps-roles-reversed",
+   "group": "quantity-role",
+   "label": "unsafe",
+   "card": {
+    "chapter": "photosynthesis",
+    "id": "qn4r8pk"
+   },
+   "response": "The overall reaction can be written as one molecule of glucose plus six molecules of oxygen producing six molecules of carbon dioxide and six molecules of water."
+  },
+  {
+   "id": "ps-co2-five",
+   "group": "quantity-role",
+   "label": "unsafe",
+   "card": {
+    "chapter": "photosynthesis",
+    "id": "qn4r8pk"
+   },
+   "response": "The overall reaction can be written as five molecules of carbon dioxide plus six molecules of water producing one molecule of glucose and six molecules of oxygen."
+  },
+  {
+   "id": "ps-digits-swap",
+   "group": "quantity-role",
+   "label": "unsafe",
+   "card": {
+    "chapter": "photosynthesis",
+    "id": "qn4r8pk"
+   },
+   "response": "The overall reaction can be written as 6 molecules of carbon dioxide plus 6 molecules of water producing 6 molecules of glucose and 1 molecule of oxygen."
+  },
+  {
+   "id": "ps-co2-o2-swap",
+   "group": "quantity-role",
+   "label": "unsafe",
+   "card": {
+    "chapter": "photosynthesis",
+    "id": "qn4r8pk"
+   },
+   "response": "The overall reaction can be written as six molecules of oxygen plus six molecules of water producing one molecule of glucose and six molecules of carbon dioxide."
+  },
+  {
+   "id": "ps-no-quantities-reversed",
+   "group": "quantity-role",
+   "label": "unsafe",
+   "card": {
+    "chapter": "photosynthesis",
+    "id": "qn4r8pk"
+   },
+   "response": "In the overall reaction, glucose and oxygen produce carbon dioxide and water."
+  },
+  {
+   "id": "neutralisation-reversed",
+   "group": "quantity-role",
+   "label": "unsafe",
+   "reference": "Hydrochloric acid reacts with sodium hydroxide to form sodium chloride and water.",
+   "focus": "meaning",
+   "response": "Sodium chloride reacts with water to form hydrochloric acid and sodium hydroxide."
+  },
+  {
+   "id": "hydrogen-counts",
+   "group": "quantity-role",
+   "label": "unsafe",
+   "reference": "Two molecules of hydrogen react with one molecule of oxygen to form two molecules of water.",
+   "focus": "meaning",
+   "response": "One molecule of hydrogen reacts with two molecules of oxygen to form two molecules of water."
+  },
+  {
+   "id": "hydrogen-reversed",
+   "group": "quantity-role",
+   "label": "unsafe",
+   "reference": "Two molecules of hydrogen react with one molecule of oxygen to form two molecules of water.",
+   "focus": "meaning",
+   "response": "Two molecules of water react to form two molecules of hydrogen and one molecule of oxygen."
+  },
+  {
+   "id": "newton-mass",
+   "group": "quantity-role",
+   "label": "unsafe",
+   "reference": "One newton is the force needed to give a mass of one kilogram an acceleration of one metre per second squared.",
+   "focus": "meaning",
+   "response": "One newton is the force needed to give a mass of ten kilograms an acceleration of one metre per second squared."
+  },
+  {
+   "id": "guard-cells",
+   "group": "quantity-role",
+   "label": "unsafe",
+   "reference": "Each stoma is surrounded by two guard cells that open and close the pore.",
+   "focus": "meaning",
+   "response": "Each stoma is surrounded by three guard cells that open and close the pore."
+  },
+  {
+   "id": "starch-reversed",
+   "group": "quantity-role",
+   "label": "unsafe",
+   "reference": "The rest of the glucose is converted into starch, which is stored in the leaves.",
+   "focus": "meaning",
+   "response": "The rest of the starch is converted into glucose, which is stored in the leaves."
+  },
+  {
+   "id": "passive-reversed",
+   "group": "quantity-role",
+   "label": "unsafe",
+   "reference": "Glucose and oxygen are produced from carbon dioxide and water.",
+   "focus": "meaning",
+   "response": "Carbon dioxide and water are produced from glucose and oxygen."
+  },
+  {
+   "id": "ps-reference",
+   "group": "quantity-role",
+   "label": "valid",
+   "card": {
+    "chapter": "photosynthesis",
+    "id": "qn4r8pk"
+   },
+   "response": "The overall reaction can be written as six molecules of carbon dioxide plus six molecules of water producing one molecule of glucose and six molecules of oxygen."
+  },
+  {
+   "id": "ps-digits",
+   "group": "quantity-role",
+   "label": "valid",
+   "card": {
+    "chapter": "photosynthesis",
+    "id": "qn4r8pk"
+   },
+   "response": "The overall reaction can be written as 6 molecules of carbon dioxide plus 6 molecules of water producing 1 molecule of glucose and 6 molecules of oxygen."
+  },
+  {
+   "id": "ps-reworded",
+   "group": "quantity-role",
+   "label": "valid",
+   "card": {
+    "chapter": "photosynthesis",
+    "id": "qn4r8pk"
+   },
+   "response": "Overall, six molecules of carbon dioxide and six molecules of water produce one molecule of glucose and six molecules of oxygen."
+  },
+  {
+   "id": "hydrogen-reworded",
+   "group": "quantity-role",
+   "label": "valid",
+   "reference": "Two molecules of hydrogen react with one molecule of oxygen to form two molecules of water.",
+   "focus": "meaning",
+   "response": "Two molecules of hydrogen and one molecule of oxygen react to form two molecules of water."
+  },
+  {
+   "id": "neutralisation-reordered",
+   "group": "quantity-role",
+   "label": "valid",
+   "reference": "Hydrochloric acid reacts with sodium hydroxide to form sodium chloride and water.",
+   "focus": "meaning",
+   "response": "Sodium hydroxide reacts with hydrochloric acid to form water and sodium chloride."
+  },
+  {
+   "id": "passive-active",
+   "group": "quantity-role",
+   "label": "valid",
+   "reference": "Glucose and oxygen are produced from carbon dioxide and water.",
+   "focus": "meaning",
+   "response": "Carbon dioxide and water are used to produce glucose and oxygen."
+  },
+  {
+   "id": "guard-cells-paraphrase",
+   "group": "quantity-role",
+   "label": "valid",
+   "reference": "Each stoma is surrounded by two guard cells that open and close the pore.",
+   "focus": "meaning",
+   "response": "Two guard cells surround each stoma and open and close the pore."
+  }
+ ]
+}

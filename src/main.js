@@ -238,7 +238,8 @@ async function submitAnswer(response, { selfCheck = false } = {}) {
       se.checking = true; render();
       ctx = await ensureAssessors(controller.signal);
     }
-    m = await markAnswer(q, response, ctx);
+    // The whole chapter is passed as context so an answer cannot gain credit by contradicting another source sentence.
+    m = await markAnswer(q, response, { ...ctx, context: splitSentences(ch.text).filter((s) => !s.heading).map((s) => s.text) });
     if (q.type === 'explain' && m.result !== 'correct') {
       try { m.retrieved = await retrieveSource(String(response), splitSentences(ch.text), ctx.embedder, { signal: controller.signal }); } catch { /* optional */ }
     }

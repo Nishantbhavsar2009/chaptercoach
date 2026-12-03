@@ -17,14 +17,15 @@ Run the local build below, then choose **Try a Motion explanation (instant pract
 
 The Photosynthesis quick start also creates practice without downloading models. The AI checker downloads separately (~110 MB), only after **Load the AI answer checker now** or **Check answer** on an explanation. **Self-check without download** is always available. Cold and cached timing on modest devices is still unmeasured; the first minute is a demonstration target after loading, not a cold-start promise.
 
-## Evidence at a glance — current local Round 4
+## Evidence at a glance — Round 5 (3 December 2026)
 
 | Check | Observed result | Limit |
 |---|---|---|
-| Scientific-change diagnostic | 0/24 unsafe answers approved; all 24 self-check | Developer-authored regressions, including the reported errors; not independent validation |
+| Round-5 dependence/quantity set (new, 45 cases, `benchmark/round5-regressions.json`) | Unsafe approved: 6/31 before → **0/31** after (11 now rejected, 20 self-check). Valid controls accepted: 12/14 → 13/14 | Written by the same developer as the fix (before it, but not blind); not independent validation. `node scripts/round5-eval.mjs` |
+| Round-4 scientific-change diagnostic | 0/24 unsafe answers approved (22 self-check, 2 now rejected outright) | Developer-authored regressions, including the reported errors; not independent validation |
 | Valid diagnostic answers | 4/5 full paraphrases/corrections and 1/1 targeted concise answer accepted; 1 valid CO2/H2O paraphrase falsely rejected | False rejections remain; no general science-accuracy claim |
-| Unchanged 72-case source-consistency set | 0/24 contradictions, 0/24 wrong/off-topic approved; 17/24 paraphrases accepted; 12/72 self-check | Earlier code accepted 18/24 and abstained 10/72; extra safety costs acceptance |
-| Unchanged 56-case challenge | 0/40 non-complete approved; 15/16 complete accepted; 26/56 self-check | Small self-authored set, not student evidence |
+| Unchanged 72-case source-consistency set | 0/24 contradictions, 0/24 wrong/off-topic approved; 17/24 paraphrases accepted; 11/72 self-check | Round 4: 17/24, 12/72 (one contradiction is now rejected instead of self-checked). Earlier code accepted 18/24 and abstained 10/72 |
+| Unchanged 56-case challenge | 0/40 non-complete approved; 14/16 complete accepted; 26/56 self-check | Round 4: 15/16. Round 5 abstains on a complete answer that adds a count ("two poles") the source does not state. Small self-authored set |
 | Student/device evidence | No structured pilot or physical-device measurements | No measured preparation-time or learning benefit |
 
 [Current results, reproduction and guard limits](docs/ROUND4_RESULTS.md). Historical datasets and recorded results below remain unchanged. This is a **fallible source-support assistant**, not a validated science or completeness grader.

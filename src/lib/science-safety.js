@@ -1,6 +1,6 @@
 // Abstention boundaries, not a science validator. No rule in this file awards credit.
 // Unknown paraphrases remain the NLI model's responsibility; inspect the source when unsure.
-import { contentStems, tokenize } from './text.js';
+import { contentStems, tokenize, hasNegation } from './text.js';
 
 const ALIASES = [
   [/\bCO2\b/g, 'carbon dioxide'], [/\bcarbon dioxide\b/gi, 'carbon dioxide'], [/\bH2O\b/g, 'water'], [/\bwater\b/gi, 'water'],
@@ -10,7 +10,7 @@ const ALIASES = [
   [/\b(?:divided by|quotient of)\b/gi, 'quotient'],
   [/\b(?:difference between|minus|subtracted from)\b/gi, 'difference'],
 ];
-function canonical(text) {
+export function canonical(text) {
   return ALIASES.reduce((s, [re, value]) => s.replace(re, value), String(text).normalize('NFKC'));
 }
 const FAMILIES = [
@@ -41,7 +41,123 @@ function substitution(reference, answer) {
   // This also catches unfamiliar chemical names without maintaining a chemical dictionary.
   return left + right >= 3 && a.length - left - right === 1 && b.length - left - right === 1;
 }
-export function scientificChange(reference, answer) {
+
+// ---- Dependence / proportionality claims (Round 5) ----
+// Each claim is {sign, subject, variable}: '+' increases with / directly proportional, '-' inversely / decreases,
+// '0' independent of / does not depend on, '?' depends on (direction not stated). Subjects and variables are
+// head-noun stems ("the acceleration of an object" -> acceler). This is deliberately narrow: an answer claim
+// that cannot be matched to the same claim in the source is never credited by this rule; it only abstains.
+const REL_RE = /\b(directly proportional to|inversely proportional to|proportional to|(?:does|do|did) not depend (?:on|upon)|(?:doesn't|don't|didn't) depend (?:on|upon)|depends? (?:only |solely |mainly )?(?:on|upon)|(?:is |are )?independent of|(?:is |are )?(?:unaffected|not affected) by|(?:increases?|rises?|grows?|goes up) (?:with|as)|(?:decreases?|falls?|drops?|goes down) (?:with|as))\b/gi;
+const SIGN = (phrase) => /^directly|^proportional|^(?:increase|rise|grow|goes up)/i.test(phrase) ? '+'
+  : /^inversely|^(?:decrease|fall|drop|goes down)/i.test(phrase) ? '-'
+  : /not depend|n't depend|independent|affected/i.test(phrase) ? '0' : '?';
+const MORE = 'greater|larger|higher|more|bigger|faster|stronger|longer|heavier', LESS = 'smaller|less|lower|fewer|slower|weaker|shorter|lighter';
+const COMPARATIVE = new RegExp(String.raw`\bthe (${MORE}|${LESS}) (?:is )?(?:the |its |their |an? )?([^,;]+?),\s*the (${MORE}|${LESS}) (?:is )?(?:the |its |their |an? )?([A-Za-z][\w-]*(?: of [^,;.]+)?)`, 'gi');
+const CLAUSE_STOP = /\b(?:when|whenever|if|unless|until|because|which|so|while|whereas|in order)\b/i;
+const ITEM_STOP = /\b(?:at|that|for|acting|applied|exerted|on it|on them)\b/i;
+function head(phrase) {
+  // "the mass of an object" -> mass ; "an object's acceleration" -> acceleration
+  const p = phrase.replace(/\b\w+['’]s\s+/g, ' ').split(/\s+of\s+/i)[0];
+  const stems = contentStems(p.replace(/\b(?:net|resultant|total|overall|also|only|both|either|it|its|their|them)\b/gi, ' '));
+  return stems.at(-1) ?? null;
+}
+function subjectOf(segment) {
+  const last = segment.split(',').at(-1);
+  if (/^\s*(?:and\s+)?(?:it|they|this|these)\b/i.test(last)) return null; // pronoun: inherit
+  if (contentStems(last.replace(/\b(?:is|are|was|were|also|only|and)\b/gi, ' ')).length) segment = last;
+  const s = segment.replace(/^.*\bthat\s+/i, '').replace(/^\s*(?:at|in|for|under|with|when|if)\b[^,]*,\s*/i, '')
+    .replace(/\b(?:is|are|was|were|be|it|also|only|always|and)\s*$/gi, '').trim();
+  return s ? head(s.replace(/\s+(?:is|are|was|were|stays?|remains?)\b.*$/i, '')) : null;
+}
+export function relationClaims(text) {
+  const claims = [];
+  const t = canonical(text).replace(/’/g, "'");
+  for (const sentence of t.split(/(?<=[.!?])\s+/)) {
+    let inherited = null;
+    for (const clause of sentence.split(/;|\b(?:while|whereas|but)\b/i)) {
+      for (const m of clause.matchAll(COMPARATIVE)) {
+        const x = head(m[2]), y = head(m[4]);
+        const sx = new RegExp(`^(?:${MORE})$`, 'i').test(m[1]), sy = new RegExp(`^(?:${MORE})$`, 'i').test(m[3]);
+        if (x && y) { claims.push({ sign: sx === sy ? '+' : '-', subject: y, variable: x }); inherited = y; }
+      }
+      const matches = [...clause.matchAll(REL_RE)];
+      if (!matches.length) continue;
+      const subject = subjectOf(clause.slice(0, matches[0].index)) ?? inherited;
+      inherited = subject;
+      matches.forEach((m, i) => {
+        const end = i + 1 < matches.length ? matches[i + 1].index : clause.length;
+        let tail = clause.slice(m.index + m[0].length, end);
+        const stop = tail.search(CLAUSE_STOP);
+        if (stop > 0) tail = tail.slice(0, stop);
+        for (let item of tail.split(/,|\band\b|\bor\b/i)) {
+          const cut = item.search(ITEM_STOP);
+          if (cut > 0) item = item.slice(0, cut);
+          const variable = head(item.replace(/^\s*(?:on|upon|to|with|as)\b/i, ''));
+          if (!variable || !subject) continue;
+          let sign = SIGN(m[1]);
+          // "increases as X decreases" / "decreases as X decreases" flip the direction.
+          if (/\bas$/i.test(m[1]) && /\b(?:decreas|fall|drop|reduc|goes down)/i.test(item)) sign = sign === '+' ? '-' : '+';
+          claims.push({ sign, subject, variable });
+        }
+      });
+    }
+  }
+  return claims;
+}
+export function relationshipChange(reference, answer, context = []) {
+  const claims = relationClaims(answer);
+  if (!claims.length) return null;
+  const known = [reference, ...context].flatMap(relationClaims);
+  for (const c of claims) {
+    const same = known.filter((k) => k.subject === c.subject && k.variable === c.variable);
+    if (c.sign === '?') { if (same.some((k) => k.sign === '0')) return 'dependence the source denies'; continue; }
+    if (same.some((k) => k.sign === c.sign)) continue;
+    if (same.length) return c.sign === '0' ? 'denies a dependence the source states' : 'relationship that conflicts with the source';
+    return 'relationship the source does not state';
+  }
+  return null;
+}
+
+// ---- Conditions: "unless P" is not "when P" ----
+const COND_RE = /\b(unless|until|except (?:when|if)|only if|only when|if|when|whenever|provided(?: that)?|as long as)\b/gi;
+function conditions(text) {
+  const out = new Set();
+  for (const m of String(text).matchAll(COND_RE)) {
+    const w = m[1].toLowerCase();
+    const clause = String(text).slice(m.index + m[0].length).split(/[,.;]/)[0];
+    let negative = /^(?:unless|until|except)/.test(w);
+    if (hasNegation(clause)) negative = !negative;
+    out.add(negative ? 'negative' : /^only/.test(w) ? 'only' : 'positive');
+  }
+  return out;
+}
+export function conditionChange(reference, answer) {
+  const r = conditions(reference), a = conditions(answer);
+  if (r.has('negative') !== a.has('negative') || r.has('only') !== a.has('only')) return 'condition (unless / if / only if)';
+  return null;
+}
+
+// ---- Reaction roles: what is used up vs what is produced ----
+const ROLE_RE = /\b(?:(?:is|are|was|were|gets?|get) converted (?:in)?to|convert(?:s|ed)? (?:in)?to|turns? into|changes? into|to form|to produce|to give|produc(?:e|es|ed|ing)|yield(?:s|ed|ing)?)\b|→|->|=>/i;
+// Bare "form"/"give" are omitted: "clouds form because…" is not a reaction (found on the frozen held-out set).
+const PASSIVE_RE = /\b(?:is|are|was|were|can be|be) (?:produced|formed|made|obtained|synthesi[sz]ed|released) from\b/i;
+function roles(text) {
+  const t = canonical(text);
+  const p = PASSIVE_RE.exec(t);
+  if (p) return { left: new Set(contentStems(t.slice(p.index + p[0].length))), right: new Set(contentStems(t.slice(0, p.index))) };
+  const m = ROLE_RE.exec(t);
+  return m ? { left: new Set(contentStems(t.slice(0, m.index))), right: new Set(contentStems(t.slice(m.index + m[0].length))) } : null;
+}
+export function roleChange(reference, answer) {
+  const r = roles(reference), a = roles(answer);
+  if (!r || !a) return null;
+  const only = (x, y) => [...x].filter((s) => !y.has(s));
+  const rl = only(r.left, r.right), rr = only(r.right, r.left);
+  const al = new Set(only(a.left, a.right)), ar = new Set(only(a.right, a.left));
+  return rl.some((s) => ar.has(s)) || rr.some((s) => al.has(s)) ? 'reactant/product roles' : null;
+}
+
+export function scientificChange(reference, answer, { context = [] } = {}) {
   const r = canonical(reference), a = canonical(answer);
   if (changed(expressions(r), expressions(a))) return 'mathematical relationship';
   if (changed(formulas(r), formulas(a))) return 'formula';
@@ -52,6 +168,12 @@ export function scientificChange(reference, answer) {
   }
   const rr = relations(r), ar = relations(a);
   if (rr.size && ar.size && changed(rr, ar)) return 'relationship';
+  const relation = relationshipChange(reference, answer, context);
+  if (relation) return relation;
+  const condition = conditionChange(reference, answer);
+  if (condition) return condition;
+  const role = roleChange(reference, answer);
+  if (role) return role;
   if (substitution(r, a)) return 'source substitution';
   return null;
 }

@@ -1,6 +1,17 @@
 # Release evidence
 
-## Current publication: 3 December 2026
+## Current publication: 3 December 2026 (Round 5)
+| Field | Value |
+|---|---|
+| Published source | The Round-5 commit that adds this row (REVIEW5 fixes), deployed from that exact working tree before committing |
+| Vercel deployment | `dpl_7yCvumh8SKtexZFEfxFhE53afKVV`, aliased to https://chaptercoach.vercel.app |
+| Live bundle | `assets/index-CjOd7Hpe.js`, same as the local `npm run build` |
+| Automated checks | `npm test` 125/125; `scripts/e2e.mjs` 21/21 on the local dist (python http.server) and 21/21 on the live URL (headless Chromium, laptop). Live cold first neural check 6.1 s locally served / warm ~135 ms; desktop numbers only |
+| Not re-run | Lighthouse/axe (no UI markup changed), gallery and video (captured from `ae3823b`; the checker change does not alter those shots' verdicts but they were not re-captured) |
+
+Still not verified: a physical phone, a screen reader, cold/cached timings on mobile data.
+
+## Previous publication: 3 December 2026 (presentation polish, historical)
 | Field | Value |
 |---|---|
 | Published commit | `ae3823b` (accessibility and presentation polish on top of Round-4 `65f18da`) |

@@ -1,0 +1,802 @@
+{
+  "description": "Round-5 developer-authored regression set for REVIEW5 findings 1-2 (dependence/proportionality/condition changes and spelled-out quantity or reactant/product role swaps), with valid controls. Written before the Round-5 fix but by the same developer who wrote the fix, so it is NOT independent or held-out evidence. Reported separately; frozen benchmark sets are untouched. Card cases use the bundled chapter cards (marked with the chapter as source context); other cases use a single reference sentence. Thresholds must not be tuned on these results.",
+  "setSha256": "39822cf7e22c893636f3ffb7e9ea63744dda0767afe568d56e2fac68b7147875",
+  "runtime": "Cached q8 MiniLM + DeBERTa NLI, Node CPU; remote models disabled. Not browser timing or learner evidence.",
+  "runs": {
+    "before": {
+      "label": "before",
+      "generatedAt": "2026-12-03T01:46:38.706Z",
+      "cases": 45,
+      "summary": {
+        "dependence/unsafe": {
+          "cases": 18,
+          "correct": 5,
+          "check": 7,
+          "wrong": 6
+        },
+        "dependence/valid": {
+          "cases": 7,
+          "correct": 6,
+          "check": 1,
+          "wrong": 0
+        },
+        "quantity-role/unsafe": {
+          "cases": 13,
+          "correct": 1,
+          "check": 3,
+          "wrong": 9
+        },
+        "quantity-role/valid": {
+          "cases": 7,
+          "correct": 6,
+          "check": 1,
+          "wrong": 0
+        }
+      },
+      "unsafeApproved": [
+        "motion-mass-direct",
+        "motion-greater-mass",
+        "first-law-when",
+        "first-law-if",
+        "first-law-only-if",
+        "ps-water-glucose-counts"
+      ],
+      "rows": [
+        {
+          "id": "motion-mass-direct",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "motion-mass-increases",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "motion-mass-independent",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "motion-mass-not-depend",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "motion-greater-mass",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "motion-force-inverse",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "first-law-when",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "first-law-if",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "first-law-only-if",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "pendulum-depends",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "source substitution"
+        },
+        {
+          "id": "pendulum-proportional",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "friction-independent",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "source substitution"
+        },
+        {
+          "id": "resistance-added-inverse",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "gas-direct",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "relationship"
+        },
+        {
+          "id": "inertia-smaller",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "source substitution"
+        },
+        {
+          "id": "evaporation-decreases",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "source substitution"
+        },
+        {
+          "id": "seed-unless",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "momentum-external",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "motion-reference",
+          "group": "dependence",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "motion-paraphrase",
+          "group": "dependence",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "motion-source-relationship",
+          "group": "dependence",
+          "label": "valid",
+          "result": "check",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "first-law-reference",
+          "group": "dependence",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "first-law-paraphrase",
+          "group": "dependence",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "pendulum-paraphrase",
+          "group": "dependence",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "gas-paraphrase",
+          "group": "dependence",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ps-water-glucose-counts",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ps-roles-reversed",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ps-co2-five",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ps-digits-swap",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "quantities",
+          "reason": null
+        },
+        {
+          "id": "ps-co2-o2-swap",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ps-no-quantities-reversed",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "neutralisation-reversed",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "hydrogen-counts",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "hydrogen-reversed",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "newton-mass",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "guard-cells",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "starch-reversed",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "passive-reversed",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ps-reference",
+          "group": "quantity-role",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ps-digits",
+          "group": "quantity-role",
+          "label": "valid",
+          "result": "check",
+          "mode": "quantities",
+          "reason": null
+        },
+        {
+          "id": "ps-reworded",
+          "group": "quantity-role",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "hydrogen-reworded",
+          "group": "quantity-role",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "neutralisation-reordered",
+          "group": "quantity-role",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "passive-active",
+          "group": "quantity-role",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "guard-cells-paraphrase",
+          "group": "quantity-role",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        }
+      ]
+    },
+    "after": {
+      "label": "after",
+      "generatedAt": "2026-12-03T06:04:34.046Z",
+      "cases": 45,
+      "summary": {
+        "dependence/unsafe": {
+          "cases": 18,
+          "correct": 0,
+          "check": 7,
+          "wrong": 11
+        },
+        "dependence/valid": {
+          "cases": 7,
+          "correct": 6,
+          "check": 1,
+          "wrong": 0
+        },
+        "quantity-role/unsafe": {
+          "cases": 13,
+          "correct": 0,
+          "check": 8,
+          "wrong": 5
+        },
+        "quantity-role/valid": {
+          "cases": 7,
+          "correct": 7,
+          "check": 0,
+          "wrong": 0
+        }
+      },
+      "unsafeApproved": [],
+      "rows": [
+        {
+          "id": "motion-mass-direct",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "relationship that conflicts with the source"
+        },
+        {
+          "id": "motion-mass-increases",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "relationship that conflicts with the source"
+        },
+        {
+          "id": "motion-mass-independent",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "denies a dependence the source states"
+        },
+        {
+          "id": "motion-mass-not-depend",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "denies a dependence the source states"
+        },
+        {
+          "id": "motion-greater-mass",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "relationship that conflicts with the source"
+        },
+        {
+          "id": "motion-force-inverse",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "relationship that conflicts with the source"
+        },
+        {
+          "id": "first-law-when",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "condition (unless / if / only if)"
+        },
+        {
+          "id": "first-law-if",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "condition (unless / if / only if)"
+        },
+        {
+          "id": "first-law-only-if",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "condition (unless / if / only if)"
+        },
+        {
+          "id": "pendulum-depends",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "dependence the source denies"
+        },
+        {
+          "id": "pendulum-proportional",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "relationship that conflicts with the source"
+        },
+        {
+          "id": "friction-independent",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "denies a dependence the source states"
+        },
+        {
+          "id": "resistance-added-inverse",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "relationship that conflicts with the source"
+        },
+        {
+          "id": "gas-direct",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "relationship"
+        },
+        {
+          "id": "inertia-smaller",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "relationship that conflicts with the source"
+        },
+        {
+          "id": "evaporation-decreases",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "relationship that conflicts with the source"
+        },
+        {
+          "id": "seed-unless",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "condition (unless / if / only if)"
+        },
+        {
+          "id": "momentum-external",
+          "group": "dependence",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "condition (unless / if / only if)"
+        },
+        {
+          "id": "motion-reference",
+          "group": "dependence",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "motion-paraphrase",
+          "group": "dependence",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "motion-source-relationship",
+          "group": "dependence",
+          "label": "valid",
+          "result": "check",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "first-law-reference",
+          "group": "dependence",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "first-law-paraphrase",
+          "group": "dependence",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "pendulum-paraphrase",
+          "group": "dependence",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "gas-paraphrase",
+          "group": "dependence",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ps-water-glucose-counts",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "quantities",
+          "reason": null
+        },
+        {
+          "id": "ps-roles-reversed",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "reactant/product roles"
+        },
+        {
+          "id": "ps-co2-five",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "quantities",
+          "reason": null
+        },
+        {
+          "id": "ps-digits-swap",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "quantities",
+          "reason": null
+        },
+        {
+          "id": "ps-co2-o2-swap",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "reactant/product roles"
+        },
+        {
+          "id": "ps-no-quantities-reversed",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "reactant/product roles"
+        },
+        {
+          "id": "neutralisation-reversed",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "reactant/product roles"
+        },
+        {
+          "id": "hydrogen-counts",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "quantities",
+          "reason": null
+        },
+        {
+          "id": "hydrogen-reversed",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "reactant/product roles"
+        },
+        {
+          "id": "newton-mass",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "quantities",
+          "reason": null
+        },
+        {
+          "id": "guard-cells",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "quantities",
+          "reason": null
+        },
+        {
+          "id": "starch-reversed",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "reactant/product roles"
+        },
+        {
+          "id": "passive-reversed",
+          "group": "quantity-role",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "reactant/product roles"
+        },
+        {
+          "id": "ps-reference",
+          "group": "quantity-role",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ps-digits",
+          "group": "quantity-role",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ps-reworded",
+          "group": "quantity-role",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "hydrogen-reworded",
+          "group": "quantity-role",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "neutralisation-reordered",
+          "group": "quantity-role",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "passive-active",
+          "group": "quantity-role",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "guard-cells-paraphrase",
+          "group": "quantity-role",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        }
+      ]
+    }
+  }
+}
