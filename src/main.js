@@ -32,7 +32,9 @@ function h(tag, attrs = {}, ...kids) {
   }
   for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
   if (tag === 'table') {
-    const scroll = h('div', { class: 'table-scroll', role: 'region', tabindex: '0', 'aria-label': 'Scrollable results table' });
+    const ths = (n) => (n.tagName === 'TH' ? [n] : [...(n.children ?? [])].flatMap(ths));
+    const heads = ths(el).map((th) => th.textContent.trim()).filter(Boolean).slice(0, 3).join(', ');
+    const scroll = h('div', { class: 'table-scroll', role: 'region', tabindex: '0', 'aria-label': heads ? `Scrollable table: ${heads}` : 'Scrollable results table' });
     scroll.append(el); return scroll;
   }
   return el;
@@ -270,7 +272,7 @@ function commit(rating) {
 function render() {
   const active = document.activeElement?.id;
   const keepScroll = window.scrollY;
-  $app.replaceChildren(h('div', { class: 'wrap' }, header(), tabs(), h('main', { id: 'panel', role: 'tabpanel', 'aria-labelledby': `tab-${S.tab}` }, S.tab === 'chapter' ? viewChapter() : S.tab === 'practice' ? viewPractice() : S.tab === 'progress' ? viewProgress() : S.tab === 'lab' ? viewLab() : viewTrust()), footer()));
+  $app.replaceChildren(h('div', { class: 'wrap' }, header(), tabs(), h('main', { id: 'main', tabindex: '-1' }, h('div', { id: 'panel', role: 'tabpanel', 'aria-labelledby': `tab-${S.tab}` }, S.tab === 'chapter' ? viewChapter() : S.tab === 'practice' ? viewPractice() : S.tab === 'progress' ? viewProgress() : S.tab === 'lab' ? viewLab() : viewTrust())), footer()));
   if (active && document.getElementById(active)) document.getElementById(active).focus({ preventScroll: true });
   window.scrollTo(0, keepScroll);
   if (S.tab === 'practice') scrollSource();
@@ -286,12 +288,12 @@ function tabs() {
   const defs = [['chapter', '1 · Chapter'], ['practice', '2 · Practice'], ['progress', '3 · Progress & forecast'], ['lab', 'Answer-check lab'], ['trust', 'Trust & method']];
   const due = dueCount();
   const go = (k) => { S.tab = k; if (k === 'practice' && (!S.session || S.session.i >= S.session.queue.length) && activeChapter()) startSession(data.activeChapter); render(); document.getElementById(`tab-${k}`)?.focus(); };
-  return h('nav', { class: 'tabs', role: 'tablist', 'aria-label': 'Sections', onkeydown: (e) => {
+  return h('nav', { 'aria-label': 'Sections' }, h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Sections', onkeydown: (e) => {
     const i = defs.findIndex(([k]) => k === S.tab); const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (step && e.target?.getAttribute?.('role') === 'tab') { e.preventDefault(); go(defs[(i + step + defs.length) % defs.length][0]); }
   } }, defs.map(([k, label]) => h('button', {
     role: 'tab', id: `tab-${k}`, 'aria-controls': 'panel', tabindex: S.tab === k ? '0' : '-1', 'aria-selected': S.tab === k ? 'true' : 'false', onclick: () => { S.tab = k; if (k === 'practice' && (!S.session || S.session.i >= S.session.queue.length) && activeChapter()) startSession(data.activeChapter); render(); },
-  }, label, k === 'progress' && due ? h('span', { class: 'badge', title: 'cards due for review' }, due) : null)));
+  }, label, k === 'progress' && due ? h('span', { class: 'badge', title: 'cards due for review' }, h('span', { class: 'sr' }, ', '), due, h('span', { class: 'sr' }, ' due')) : null))));
 }
 function footer() {
   return h('footer', {}, 'Built with Claude Code and Codex. Automated checks and limitations are documented; owner review of the final release is pending. · Progress is stored only in this browser (localStorage). · Sample chapters are original text written for this project (CC0).');
@@ -300,7 +302,7 @@ function footer() {
 // ---- chapter tab ----
 function viewChapter() {
   const gpuMsg = !S.gpu.checked ? 'Checking WebGPU…' : S.gpu.ok ? 'WebGPU detected — the on-device LLM can run on this device.' : `On-device LLM unavailable: ${S.gpu.reason} Use the default rules engine with optional embeddings.`;
-  const fileInput = h('input', { type: 'file', accept: 'image/*', id: 'photo', class: 'sr', onchange: onPhoto });
+  const fileInput = h('input', { type: 'file', accept: 'image/*', id: 'photo', class: 'sr', tabindex: '-1', 'aria-label': 'Photograph or upload a textbook page (OCR)', onchange: onPhoto });
   const ta = h('textarea', { id: 'text', placeholder: 'Paste a textbook section here (200–30,000 characters), or pick a sample above, or photograph a page.', oninput: (e) => { S.draft.text = e.target.value; } }, S.draft.text);
   const quickSample = SAMPLES[0];
   return h('div', {},
@@ -411,7 +413,7 @@ function viewPractice() {
 }
 function promptNodes(q) {
   const parts = q.prompt.split('_____');
-  return parts.flatMap((p, i) => (i < parts.length - 1 ? [p, h('span', { class: 'blank', 'aria-label': 'blank' }, ' ')] : [p]));
+  return parts.flatMap((p, i) => (i < parts.length - 1 ? [p, h('span', { class: 'blank' }, h('span', { class: 'sr' }, 'blank'), ' ')] : [p]));
 }
 function answerArea(q, ans) {
   const se = S.session;

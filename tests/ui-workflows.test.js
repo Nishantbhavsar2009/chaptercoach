@@ -371,3 +371,31 @@ test('rating a corrected Motion answer immediately shows its next review while p
   assert.match(app.text(), /Next review for this card: in 1 day/);
   assert.match(app.text(), /source was shown/);
 });
+
+test('accessibility structure: main landmark holds the tabpanel, nav holds the tablist, controls are named', async () => {
+  const app = await launchApp({ saved: savedChapter() });
+  const all = app.document.all();
+  const main = all.find((n) => n.tagName === 'MAIN');
+  assert.ok(main, 'a <main> landmark exists');
+  assert.equal(main.getAttribute('role'), null, 'main keeps its landmark role');
+  assert.ok(main.children.some((n) => n.getAttribute('role') === 'tabpanel'), 'tabpanel sits inside main');
+  const nav = all.find((n) => n.tagName === 'NAV');
+  assert.equal(nav.getAttribute('role'), null, 'nav keeps its landmark role');
+  assert.ok(nav.children.some((n) => n.getAttribute('role') === 'tablist'), 'tablist sits inside nav');
+  const photo = app.document.getElementById('photo');
+  assert.ok(photo.getAttribute('aria-label'), 'hidden OCR file input has an accessible name');
+  assert.equal(photo.getAttribute('tabindex'), '-1', 'hidden file input is not an invisible tab stop');
+  assert.ok(!all.some((n) => n.tagName === 'SPAN' && n.getAttribute('aria-label') && !n.getAttribute('role')), 'no aria-label on role-less spans');
+  await app.click('2 · Practice');
+  await app.click('Trust & method');
+  const regions = app.document.all().filter((n) => n.getAttribute('role') === 'region' && /^Scrollable table/.test(n.getAttribute('aria-label') ?? ''));
+  assert.ok(regions.length >= 2);
+  assert.equal(new Set(regions.map((n) => n.getAttribute('aria-label'))).size, regions.length, 'scrollable table regions have unique names');
+});
+
+test('index.html: skip link targets main; social preview tags are present', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /<a class="skip" href="#main">/);
+  for (const tag of ['og:title', 'og:description', 'og:image', 'twitter:card']) assert.match(html, new RegExp(`(property|name)="${tag}"`));
+  assert.match(html, /<html lang="en">/);
+});
