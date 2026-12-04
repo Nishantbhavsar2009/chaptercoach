@@ -399,3 +399,19 @@ test('index.html: skip link targets main; social preview tags are present', asyn
   for (const tag of ['og:title', 'og:description', 'og:image', 'twitter:card']) assert.match(html, new RegExp(`(property|name)="${tag}"`));
   assert.match(html, /<html lang="en">/);
 });
+
+test('Motion entry offers labelled one-tap example answers that fill the box without checking or downloading', async () => {
+  let loads = 0;
+  const app = await launchApp({ loadNLI: async () => { loads++; return null; }, loadEmbedder: async () => { loads++; return null; } });
+  await app.click('Try a Motion explanation (instant practice)'); await app.settle();
+  assert.match(app.text(), /Example answers to try/);
+  assert.match(app.text(), /written by the developer/);
+  await app.click('Subtly wrong: torque instead of force');
+  const box = app.document.getElementById('resp');
+  assert.match(box.value ?? box.textContent, /net torque/);
+  assert.equal(loads, 0, 'filling an example does not load models');
+  assert.equal(reviews(app), 0);
+  assert.doesNotMatch(app.text(), /Needs checking|Correct ✓|Not quite/, 'filling does not check');
+  await app.click('Correct, in my own words');
+  assert.match(app.document.getElementById('resp').value ?? '', /mass/);
+});
