@@ -15,6 +15,8 @@
 ## Try the correction loop
 Run the local build below, then choose **Try a Motion explanation (instant practice)**. A normal card asks what an object's acceleration depends on. Answer it, inspect the cited sentence, choose **Revise explanation**, then rate recall to schedule the next review. For a reproducible safety example, replacing “net force” with “net torque” requires self-check; the app does not claim to have proved that answer false. Revision after seeing the source counts as a hint and caps the recall rating.
 
+**No typing needed:** the card offers three one-tap example answers written by the developer (not by students): *Subtly wrong: torque instead of force*, *Wrong: says mass does not matter* and *Correct, in my own words*. Tapping only fills the box; choose **Check answer** to run the on-device checker. With the models loaded they produce **Needs checking**, **Not quite** and **Correct ✓** respectively (checked with the cached models in Node on 4 December 2026, and filled-without-download in headless Chromium; not timed on a phone).
+
 The Photosynthesis quick start also creates practice without downloading models. The AI checker downloads separately (~110 MB), only after **Load the AI answer checker now** or **Check answer** on an explanation. **Self-check without download** is always available. Cold and cached timing on modest devices is still unmeasured; the first minute is a demonstration target after loading, not a cold-start promise.
 
 ## Evidence at a glance — Round 5 (3 December 2026)
@@ -26,6 +28,7 @@ The Photosynthesis quick start also creates practice without downloading models.
 | Valid diagnostic answers | 4/5 full paraphrases/corrections and 1/1 targeted concise answer accepted; 1 valid CO2/H2O paraphrase falsely rejected | False rejections remain; no general science-accuracy claim |
 | Unchanged 72-case source-consistency set | 0/24 contradictions, 0/24 wrong/off-topic approved; 17/24 paraphrases accepted; 11/72 self-check | Round 4: 17/24, 12/72 (one contradiction is now rejected instead of self-checked). Earlier code accepted 18/24 and abstained 10/72 |
 | Unchanged 56-case challenge | 0/40 non-complete approved; 14/16 complete accepted; 26/56 self-check | Round 4: 15/16. Round 5 abstains on a complete answer that adds a count ("two poles") the source does not state. Small self-authored set |
+| Round-6 probe set (new, 72 author-written cases, `benchmark/round6-regressions.json`, 4 December 2026) | Unsafe approved: 2/54 before → **1/54** after (the remaining one, the converse “All warm-blooded animals are mammals”, is a documented known limitation). Valid answers falsely rejected: 1/18 → **0/18** (now self-check) | Written by the same developer while probing for failures, before the fixes, and the fixes target failures seen in it; not independent. `node scripts/round6-eval.mjs`. Frozen and earlier diagnostic sets: no verdict changes |
 | Student/device evidence | No structured pilot or physical-device measurements | No measured preparation-time or learning benefit |
 
 [Current results, reproduction and guard limits](docs/ROUND4_RESULTS.md). Historical datasets and recorded results below remain unchanged. This is a **fallible source-support assistant**, not a validated science or completeness grader.
