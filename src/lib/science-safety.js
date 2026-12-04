@@ -1,6 +1,6 @@
 // Abstention boundaries, not a science validator. No rule in this file awards credit.
 // Unknown paraphrases remain the NLI model's responsibility; inspect the source when unsure.
-import { contentStems, tokenize, hasNegation } from './text.js';
+import { contentStems, tokenize, hasNegation, isContentWord, stem } from './text.js';
 
 const ALIASES = [
   [/\bCO2\b/g, 'carbon dioxide'], [/\bcarbon dioxide\b/gi, 'carbon dioxide'], [/\bH2O\b/g, 'water'], [/\bwater\b/gi, 'water'],
@@ -157,6 +157,37 @@ export function roleChange(reference, answer) {
   return rl.some((s) => ar.has(s)) || rr.some((s) => al.has(s)) ? 'reactant/product roles' : null;
 }
 
+// ---- Swapped roles: "a gun recoils when a bullet is fired" -> "a bullet recoils when a gun is fired" ----
+// Found 4 Dec by probing the cached models: DeBERTa NLI gave this swap 0.98 entailment both ways. The guard is
+// deliberately narrow: the answer must be a near copy of the source whose only change is that two non-adjacent
+// word groups traded places. Coordinated lists ("X and Y", "X, Y") and passive voice ("... by X") are left to NLI.
+function wordTokens(text) {
+  return (canonical(text).match(/[A-Za-z0-9À-ɏ]+(?:[-'’][A-Za-z0-9À-ɏ]+)*|[,;]/g) ?? [])
+    .map((w) => ({ w: w.toLowerCase(), stem: /^[,;]$/.test(w) || !isContentWord(w) ? null : stem(w) }));
+}
+const same = (x, y) => x.length === y.length && x.every((s, i) => s === y[i]);
+export function argumentSwap(reference, answer) {
+  const rt = wordTokens(reference), at = wordTokens(answer);
+  const rIdx = rt.flatMap((t, i) => (t.stem ? [i] : [])), aIdx = at.flatMap((t, i) => (t.stem ? [i] : []));
+  const r = rIdx.map((i) => rt[i].stem), a = aIdx.map((i) => at[i].stem);
+  if (r.length !== a.length || r.length < 3 || same(r, a)) return null;
+  let p = 0, s = 0;
+  while (p < r.length && r[p] === a[p]) p++;
+  while (s < r.length - p && r[r.length - 1 - s] === a[a.length - 1 - s]) s++;
+  const R = r.slice(p, r.length - s), A = a.slice(p, a.length - s), n = R.length;
+  for (let x = 1; x < n - 1; x++) for (let y = 1; x + y < n; y++) {
+    const X = R.slice(0, x), M = R.slice(x, n - y), Y = R.slice(n - y);
+    if (same(X, Y) || !same(A, [...Y, ...M, ...X])) continue;
+    // Raw words between the two swapped groups, in the source and in the answer.
+    const between = (tokens, idx, from, to) => tokens.slice(idx[from] + 1, idx[to]).map((t) => t.w);
+    const refGap = between(rt, rIdx, p + x - 1, p + n - y), ansGap = between(at, aIdx, p + y - 1, p + n - x);
+    if (refGap.some((w) => /^(?:and|or|,|;|nor)$/.test(w)) || ansGap.some((w) => /^(?:and|or|,|;|nor)$/.test(w))) return null;
+    if (ansGap.includes('by') || refGap.includes('by')) return null; // passive/active rewording
+    return 'swapped roles';
+  }
+  return null;
+}
+
 export function scientificChange(reference, answer, { context = [] } = {}) {
   const r = canonical(reference), a = canonical(answer);
   if (changed(expressions(r), expressions(a))) return 'mathematical relationship';
@@ -174,6 +205,8 @@ export function scientificChange(reference, answer, { context = [] } = {}) {
   if (condition) return condition;
   const role = roleChange(reference, answer);
   if (role) return role;
+  const swap = argumentSwap(reference, answer);
+  if (swap) return swap;
   if (substitution(r, a)) return 'source substitution';
   return null;
 }

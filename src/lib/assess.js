@@ -51,6 +51,12 @@ function focusReference(reference, focus) {
   return matching.length ? matching.join(' ') : reference;
 }
 
+// Top-level clauses joined by ", and" / ";" / "while" / "whereas" / ", but". Fragments under three words are dropped.
+function clauses(text) {
+  return String(text).replace(/[.!?]+\s*$/, '').split(/\s*;\s*|,\s*(?:and|but)\s+|,?\s+(?:while|whereas)\s+/i)
+    .map((s) => s.trim()).filter((s) => tokenize(s).length >= 3);
+}
+
 function validProbabilities(result) {
   const scores = ['contradiction', 'entailment', 'neutral'].map((key) => result?.[key]);
   return scores.every((p) => typeof p === 'number' && Number.isFinite(p) && p >= 0 && p <= 1)
@@ -174,7 +180,21 @@ export async function assessAnswer({ answer, reference, focus = '', context = []
   if (r?.tooLong === true) return done({ verdict: 'needs-check', mode: 'too-long', nli: null, cos, missing, negationMismatch, tooLong: true });
   if (!validProbabilities(r)) return failure(new Error('Invalid answer-check probabilities'), cos, missing);
   let verdict = 'needs-check', focusMissing = false, completeness = null;
-  if (r.contradiction >= thresh.contradiction) verdict = 'contradicted';
+  if (r.contradiction >= thresh.contradiction) {
+    verdict = 'contradicted';
+    // 4 Dec: the real model confidently rejected "Bases turn red litmus blue, and acids turn blue litmus red." against
+    // "Acids turn blue litmus red, and bases turn red litmus blue." (contradiction 0.87). When both sides are lists of
+    // clauses and every answer clause is separately supported by the source, withhold the "wrong" verdict and self-check.
+    // This can only move a rejection to self-check; it never awards credit.
+    const ac = clauses(answer), rc = clauses(reference);
+    if (ac.length >= 2 && rc.length >= 2) {
+      let cs;
+      try { cs = await withTimeout(nli.classify(ac.map((c) => [reference, c])), timeoutMs, 'Clause check', signal); }
+      catch (e) { return failure(e, cos, missing); }
+      if (cs.every((x) => x?.tooLong !== true && validProbabilities(x) && x.entailment >= thresh.entailment && x.contradiction < thresh.contradiction))
+        return done({ verdict: 'needs-check', mode: 'clause-order', nli: r, clauseNLI: cs, cos, missing, negationMismatch });
+    }
+  }
   else if (r.entailment >= thresh.entailment && (cos == null || cos >= thresh.cos) && !negationMismatch) {
     verdict = 'supported';
     if (focus.trim()) {
