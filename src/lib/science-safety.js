@@ -158,32 +158,60 @@ export function roleChange(reference, answer) {
 }
 
 // ---- Swapped roles: "a gun recoils when a bullet is fired" -> "a bullet recoils when a gun is fired" ----
-// Found 4 Dec by probing the cached models: DeBERTa NLI gave this swap 0.98 entailment both ways. The guard is
-// deliberately narrow: the answer must be a near copy of the source whose only change is that two non-adjacent
-// word groups traded places. Coordinated lists ("X and Y", "X, Y") and passive voice ("... by X") are left to NLI.
+// Found 4 Dec by probing the cached models: DeBERTa NLI gave this swap 0.98 entailment both ways. Each answer clause
+// is aligned with the source clause it shares most content words with; words the two do not share are ignored, so
+// shortened or reworded answers ("Bullets recoil when guns fire.") are still compared. A swap is flagged only when two
+// non-adjacent word groups trade places around shared words. Not flagged: coordinated lists ("X and Y", "X, Y"),
+// passives ("by X", "is attracted to"), symmetric verbs ("reacts with", "combines with", "collides with") and noun
+// compounds ("blood glucose levels"). It can still miss swaps phrased very differently; NLI remains the main check.
+const roleStem = (w) => { const s = stem(w); return s.length > 3 ? s.replace(/(?:ed|es|e|s)$/, '') : s; };
 function wordTokens(text) {
   return (canonical(text).match(/[A-Za-z0-9À-ɏ]+(?:[-'’][A-Za-z0-9À-ɏ]+)*|[,;]/g) ?? [])
-    .map((w) => ({ w: w.toLowerCase(), stem: /^[,;]$/.test(w) || !isContentWord(w) ? null : stem(w) }));
+    .map((w) => ({ w: w.toLowerCase(), stem: /^[,;]$/.test(w) || !isContentWord(w) ? null : roleStem(w) }));
+}
+function roleClauses(text) {
+  return String(text).replace(/[.!?]+\s*$/, '').split(/(?<=[.!?])\s+|\s*;\s*|,\s*(?:and|but)\s+|,?\s+(?:while|whereas)\s+/i)
+    .map((c) => c.trim()).filter((c) => tokenize(c).length >= 3);
 }
 const same = (x, y) => x.length === y.length && x.every((s, i) => s === y[i]);
-export function argumentSwap(reference, answer) {
-  const rt = wordTokens(reference), at = wordTokens(answer);
-  const rIdx = rt.flatMap((t, i) => (t.stem ? [i] : [])), aIdx = at.flatMap((t, i) => (t.stem ? [i] : []));
+const BE = /^(?:is|are|was|were|be|been|being|get|gets|got|gotten)$/;
+const PARTICIPLE = /(?:ed|en|wn)$|^(?:made|held|kept|found|built|sent|bought|brought|caught|taught|left|lost|met|paid|put|set|cut|hit|led|fed|read|said|sold|told|won|done)$/;
+const SYMMETRIC = /^(?:react|combin|mix|collid|bond|interact|fus|join|merg|meet|met|equal|same|similar|differ|opposite|between|both|and|or|nor|,|;)/;
+const blocked = (gap) => gap.some((w) => SYMMETRIC.test(w) || w === 'by')
+  || gap.some((w, i) => BE.test(w) && gap.slice(i + 1).some((v) => PARTICIPLE.test(v)));
+function clauseSwap(refClause, ansClause) {
+  const rt = wordTokens(refClause), at = wordTokens(ansClause);
+  const rs = new Set(rt.map((t) => t.stem).filter(Boolean)), as = new Set(at.map((t) => t.stem).filter(Boolean));
+  // Only words both sides share are aligned; their raw positions are kept to read the words in between.
+  const rIdx = rt.flatMap((t, i) => (t.stem && as.has(t.stem) ? [i] : [])), aIdx = at.flatMap((t, i) => (t.stem && rs.has(t.stem) ? [i] : []));
   const r = rIdx.map((i) => rt[i].stem), a = aIdx.map((i) => at[i].stem);
-  if (r.length !== a.length || r.length < 3 || same(r, a)) return null;
+  if (r.length !== a.length || r.length < 3 || same(r, a)) return false;
   let p = 0, s = 0;
   while (p < r.length && r[p] === a[p]) p++;
   while (s < r.length - p && r[r.length - 1 - s] === a[a.length - 1 - s]) s++;
   const R = r.slice(p, r.length - s), A = a.slice(p, a.length - s), n = R.length;
   for (let x = 1; x < n - 1; x++) for (let y = 1; x + y < n; y++) {
     const X = R.slice(0, x), M = R.slice(x, n - y), Y = R.slice(n - y);
-    if (same(X, Y) || !same(A, [...Y, ...M, ...X])) continue;
-    // Raw words between the two swapped groups, in the source and in the answer.
-    const between = (tokens, idx, from, to) => tokens.slice(idx[from] + 1, idx[to]).map((t) => t.w);
+    if (X.some((t) => Y.includes(t)) || !same(A, [...Y, ...M, ...X])) continue;
+    const between = (tokens, idx, from, to) => tokens.slice(idx[from] + 1, idx[to]);
+    // Only content words between the groups ("blood glucose levels"): a noun compound reworded from
+    // "the level of glucose in the blood", not a swap of who does what.
+    const compound = (gap) => gap.length > 0 && gap.every((t) => t.stem);
+    // The source and answer may be in different voices; check the words around the swapped groups on both sides.
     const refGap = between(rt, rIdx, p + x - 1, p + n - y), ansGap = between(at, aIdx, p + y - 1, p + n - x);
-    if (refGap.some((w) => /^(?:and|or|,|;|nor)$/.test(w)) || ansGap.some((w) => /^(?:and|or|,|;|nor)$/.test(w))) return null;
-    if (ansGap.includes('by') || refGap.includes('by')) return null; // passive/active rewording
-    return 'swapped roles';
+    if (compound(refGap) || compound(ansGap) || blocked(refGap.map((t) => t.w)) || blocked(ansGap.map((t) => t.w))) return false;
+    return true;
+  }
+  return false;
+}
+export function argumentSwap(reference, answer) {
+  const refs = roleClauses(reference);
+  for (const ac of roleClauses(answer)) {
+    const mine = new Set(wordTokens(ac).map((t) => t.stem).filter(Boolean));
+    const scored = refs.map((rc) => [rc, new Set(wordTokens(rc).map((t) => t.stem).filter((x) => x && mine.has(x))).size]);
+    const best = Math.max(0, ...scored.map(([, k]) => k));
+    if (best < 2) continue;
+    if (scored.some(([rc, k]) => k === best && clauseSwap(rc, ac))) return 'swapped roles';
   }
   return null;
 }

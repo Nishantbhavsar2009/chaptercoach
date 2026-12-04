@@ -111,5 +111,7 @@ test('argumentSwap: symmetric verbs and be + participle passives are not flagged
     ['The car collides with the truck.', 'The truck collides with the car.'],
     ['Plants release oxygen and absorb carbon dioxide during photosynthesis.', 'During photosynthesis plants absorb carbon dioxide and release oxygen.'],
     ['Sodium hydroxide and potassium hydroxide are common alkalis.', 'Two common alkalis are sodium hydroxide and potassium hydroxide.'],
+    // Noun-compound rewording found by the real-model Round-6 rerun after the alignment change:
+    ['Insulin lowers the level of glucose in the blood.', 'Insulin reduces blood glucose levels.'],
   ]) assert.equal(argumentSwap(ref, ans), null, ans);
 });
