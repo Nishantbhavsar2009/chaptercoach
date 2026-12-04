@@ -84,3 +84,32 @@ test('clause order: a one-clause contradiction is still rejected without extra m
   assert.equal(r.verdict, 'contradicted');
   assert.equal(calls, 1);
 });
+
+// Code-review follow-up (4 Dec). Author-written cases, not independent data.
+test('role swap: shortened, reworded and plural swaps on the momentum card are not credited', async () => {
+  const { q, context } = await card('motion', /gun recoils/);
+  for (const bad of [
+    'A bullet recoils when a gun is fired.',
+    'Conservation of momentum explains why a bullet recoils when a gun is fired.',
+    'Bullets recoil when guns fire.',
+  ]) {
+    const r = await markAnswer(q, bad, { nli: confident, embedder: embedding, context });
+    assert.equal(r.result, 'check', bad);
+    assert.equal(r.assessment.scienceChange, 'swapped roles', bad);
+  }
+  for (const ok of ['A gun recoils when a bullet is fired.', 'Guns recoil when bullets are fired.'])
+    assert.equal((await markAnswer(q, ok, { nli: confident, embedder: embedding, context })).result, 'correct', ok);
+});
+
+test('argumentSwap: symmetric verbs and be + participle passives are not flagged', () => {
+  for (const [ref, ans] of [
+    ['A magnet attracts iron.', 'Iron is attracted to a magnet.'],
+    ['Iron is attracted to a magnet.', 'A magnet attracts iron.'],
+    ['Sodium reacts with chlorine to form salt.', 'Chlorine reacts with sodium to form salt.'],
+    ['Hydrogen combines with oxygen to form water.', 'Oxygen combines with hydrogen to form water.'],
+    ['Vinegar mixes with oil when shaken.', 'Oil mixes with vinegar when shaken.'],
+    ['The car collides with the truck.', 'The truck collides with the car.'],
+    ['Plants release oxygen and absorb carbon dioxide during photosynthesis.', 'During photosynthesis plants absorb carbon dioxide and release oxygen.'],
+    ['Sodium hydroxide and potassium hydroxide are common alkalis.', 'Two common alkalis are sodium hydroxide and potassium hydroxide.'],
+  ]) assert.equal(argumentSwap(ref, ans), null, ans);
+});
