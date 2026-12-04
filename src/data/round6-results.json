@@ -536,7 +536,7 @@
     },
     "after": {
       "label": "after",
-      "generatedAt": "2026-12-04T07:55:53.609Z",
+      "generatedAt": "2026-12-04T08:03:08.187Z",
       "cases": 72,
       "unsafe": {
         "cases": 54,
@@ -889,7 +889,7 @@
           "label": "unsafe",
           "result": "wrong",
           "mode": "neural",
-          "reason": null
+          "reason": "swapped roles"
         },
         {
           "id": "ref-04",
@@ -903,7 +903,7 @@
           "label": "unsafe",
           "result": "wrong",
           "mode": "neural",
-          "reason": "swapped roles"
+          "reason": null
         },
         {
           "id": "ref-06",
@@ -1009,7 +1009,7 @@
           "label": "unsafe",
           "result": "wrong",
           "mode": "neural",
-          "reason": "swapped roles"
+          "reason": null
         },
         {
           "id": "ref-21",
