@@ -426,7 +426,19 @@ function answerArea(q, ans) {
   const input = q.type === 'fill' ? h('input', { type: 'text', id: 'resp', autocomplete: 'off', value: se.input, 'aria-label': 'Your answer', disabled: !!ans, oninput: (e) => { se.input = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter' && !ans) submitAnswer(se.input); } })
     : h('textarea', { id: 'resp', 'aria-label': 'Your answer (up to 600 characters)', maxlength: 600, style: 'min-height:90px', disabled: !!ans, oninput: (e) => { se.input = e.target.value; } }, se.input);
   input.disabled = !!ans || !!se.checking;
-  return h('div', {}, input, q.type === 'explain' ? h('p', { class: 'muted small' }, 'One or two sentences (up to 600 characters). Check answer loads the AI models (~110 MB) if needed. Or choose self-check without downloading.') : null, q.hint ? h('p', { class: 'muted small' }, `Hint: ${q.hint}`) : null, ans ? null : h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'primary', disabled: se.checking, onclick: () => submitAnswer(se.input) }, 'Check answer'), q.type === 'explain' ? h('button', { disabled: se.checking, onclick: () => submitAnswer(se.input, { selfCheck: true }) }, 'Self-check without download') : null));
+  return h('div', {}, ans || se.checking ? null : tryAnswers(q), input, q.type === 'explain' ? h('p', { class: 'muted small' }, 'One or two sentences (up to 600 characters). Check answer loads the AI models (~110 MB) if needed. Or choose self-check without downloading.') : null, q.hint ? h('p', { class: 'muted small' }, `Hint: ${q.hint}`) : null, ans ? null : h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'primary', disabled: se.checking, onclick: () => submitAnswer(se.input) }, 'Check answer'), q.type === 'explain' ? h('button', { disabled: se.checking, onclick: () => submitAnswer(se.input, { selfCheck: true }) }, 'Self-check without download') : null));
+}
+// One-tap example answers for the bundled samples, so a first-time visitor can see all three verdicts without
+// inventing an answer. Tapping only fills the box: checking (and any model download) still needs Check answer.
+function tryAnswers(q) {
+  const ch = chapterById(S.session.chapterId);
+  if (q.type !== 'explain' || !ch?.sample) return null;
+  const set = SAMPLES.find((s) => s.id === ch.id)?.tryAnswers?.find((t) => q.answer.includes(t.match));
+  if (!set) return null;
+  return h('div', { class: 'try', role: 'group', 'aria-labelledby': 'try-label' },
+    h('p', { class: 'muted small', id: 'try-label' }, 'Example answers to try (written by the developer, not by students). Tap one, then Check answer:'),
+    h('div', { class: 'row' }, set.answers.map(([label, text]) => h('button', { class: 'chipbtn', title: text,
+      onclick: () => { S.session.input = text; render(); document.getElementById('resp')?.focus(); } }, label))));
 }
 function feedback(q, ans) {
   const label = { correct: 'Correct ✓', partial: 'Partly right', wrong: 'Not quite', check: 'Needs checking' }[ans.result];

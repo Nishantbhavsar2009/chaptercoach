@@ -4,6 +4,12 @@
 export const SAMPLES = [
   {
     id: 'photosynthesis',
+    tryAnswers: [
+      { match: 'Carbon dioxide enters the leaf through tiny pores called stomata', answers: [
+        ['Subtly wrong: oxygen instead of carbon dioxide', 'Oxygen enters the leaf through tiny pores called stomata.'],
+        ['Correct, in my own words', 'Carbon dioxide gets into the leaf through small pores known as stomata.'],
+      ] },
+    ],
     title: 'Photosynthesis (Biology, Class 9-10 level)',
     text: `Photosynthesis in green plants
 
@@ -20,6 +26,19 @@ The rate of photosynthesis depends on several factors. A higher light intensity 
   {
     id: 'motion',
     title: "Force and Newton's laws (Physics, Class 9 level)",
+    // Developer-written example answers for the one-tap demo (not student data). Each is matched to a generated
+    // explanation card by a phrase from its source answer.
+    tryAnswers: [
+      { match: 'depends on the net force acting on it and on its mass', answers: [
+        ['Subtly wrong: torque instead of force', 'The acceleration of an object depends on the net torque acting on it and on its mass.'],
+        ['Wrong: says mass does not matter', 'The acceleration of an object depends only on the net force acting on it, not on its mass.'],
+        ['Correct, in my own words', 'An object’s acceleration depends on its mass and on the net force acting on it.'],
+      ] },
+      { match: 'a gun recoils when a bullet is fired', answers: [
+        ['Subtly wrong: gun and bullet swapped', 'This idea is called the conservation of momentum, and it explains why a bullet recoils when a gun is fired.'],
+        ['Correct, in my own words', 'Conservation of momentum explains why a gun recoils when a bullet is fired.'],
+      ] },
+    ],
     text: `Force and the laws of motion
 
 A force is a push or a pull that can change the state of rest or motion of an object. Force is measured in newtons, and one newton is the force needed to give a mass of one kilogram an acceleration of one metre per second squared. A force can change the speed of an object, change its direction or change its shape.
