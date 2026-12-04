@@ -96,4 +96,6 @@ a:focus-visible, .btn:focus-within, [role="region"]:focus-visible, .chapter-text
 /* One-tap example answers (sample chapters only) */
 .try { margin: 0 0 10px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; }
 .try p { margin: 0 0 8px; }
-.try .chipbtn { font-size: .88rem; padding: 8px 12px; min-height: 44px; border-radius: 99px; text-align: left; }
+.tryopts { display: grid; gap: 8px; }
+.try .chipbtn { font-size: .88rem; padding: 8px 12px; min-height: 44px; border-radius: 10px; text-align: left; display: flex; flex-direction: column; gap: 2px; }
+.try .extext { font-weight: 400; color: var(--muted); }

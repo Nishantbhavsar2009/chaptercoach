@@ -406,20 +406,20 @@ test('Motion entry offers labelled one-tap example answers that fill the box wit
   await app.click('Try a Motion explanation (instant practice)'); await app.settle();
   assert.match(app.text(), /Example answers to try/);
   assert.match(app.text(), /written by the developer/);
-  await app.click('Subtly wrong: torque instead of force');
+  await app.click(/^Subtly wrong: torque instead of force/);
   const box = app.document.getElementById('resp');
   assert.match(box.value ?? box.textContent, /net torque/);
   assert.equal(loads, 0, 'filling an example does not load models');
   assert.equal(reviews(app), 0);
   assert.doesNotMatch(app.text(), /Needs checking|Correct ✓|Not quite/, 'filling does not check');
-  await app.click('Correct, in my own words');
+  await app.click(/^Correct, in my own words/);
   assert.match(app.document.getElementById('resp').value ?? '', /mass/);
 });
 
 test('example answers show their full text and announce the fill politely', async () => {
   const app = await launchApp(); await app.click('Try a Motion explanation (instant practice)'); await app.settle();
   assert.match(app.text(), /depends on the net torque acting on it and on its mass/, 'full example text is visible, not only a tooltip');
-  await app.click('Subtly wrong: torque instead of force');
+  await app.click(/^Subtly wrong: torque instead of force/);
   const live = app.document.all().find((n) => n.getAttribute?.('aria-live') === 'polite' && /Example answer filled in/.test(n.textContent));
   assert.ok(live, 'a polite live region announces the fill');
   assert.match(live.textContent, /Check answer/);

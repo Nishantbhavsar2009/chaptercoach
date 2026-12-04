@@ -265,7 +265,7 @@ function commit(rating) {
   const outcome = verdict === 'check' ? (rating === 'yes' ? 'correct' : rating === 'partly' ? 'partial' : 'wrong') : verdict;
   se.results.push({ id: q.id, result: outcome, verdict, selfRated: verdict === 'check', interval: after.interval, peeked: se.peeked });
   S.flash = `Recall rating saved${verdict === 'check' ? ' (self-rated)' : ''}. Next review for this card: in ${after.interval} day${after.interval === 1 ? '' : 's'}.${se.peeked ? ' The source was shown, so this was assisted recall.' : ''}`;
-  se.i += 1; se.answered = null; se.peeked = false; se.input = '';
+  se.i += 1; se.answered = null; se.peeked = false; se.input = ''; se.tryNote = null;
   render(); document.getElementById('qtop')?.focus();
 }
 
@@ -437,8 +437,10 @@ function tryAnswers(q) {
   if (!set) return null;
   return h('div', { class: 'try', role: 'group', 'aria-labelledby': 'try-label' },
     h('p', { class: 'muted small', id: 'try-label' }, 'Example answers to try (written by the developer, not by students). Tap one, then Check answer:'),
-    h('div', { class: 'row' }, set.answers.map(([label, text]) => h('button', { class: 'chipbtn', title: text,
-      onclick: () => { S.session.input = text; render(); document.getElementById('resp')?.focus(); } }, label))));
+    h('div', { class: 'tryopts' }, set.answers.map(([label, text]) => h('button', { class: 'chipbtn',
+      onclick: () => { S.session.input = text; S.session.tryNote = `Example answer filled in: “${label}”. Press Check answer to check it, or edit it first.`; render(); document.getElementById('resp')?.focus(); } },
+      h('b', {}, label), h('span', { class: 'extext' }, text)))),
+    h('p', { class: 'muted small', role: 'status', 'aria-live': 'polite' }, S.session.tryNote ?? ''));
 }
 function feedback(q, ans) {
   const label = { correct: 'Correct ✓', partial: 'Partly right', wrong: 'Not quite', check: 'Needs checking' }[ans.result];
