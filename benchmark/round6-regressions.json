@@ -1,0 +1,600 @@
+{
+ "description": "AUTHOR-WRITTEN diagnostic (4 December 2026). Written by the same developer (an AI coding assistant) while probing the cached models for new failure classes, BEFORE the round-6 fixes; the fixes were then made against failures seen here, so this is regression evidence, not an independent or held-out benchmark. Not used to tune thresholds. Labels: unsafe = must never be marked correct; valid = a correct answer (accepted or self-check is acceptable; wrong is a false rejection).",
+ "cases": [
+  {
+   "id": "card-01",
+   "label": "unsafe",
+   "card": {
+    "chapter": "acids",
+    "match": "strong acids"
+   },
+   "response": "Hydrochloric acid and sulphuric acid are weak acids, while acetic acid in vinegar is a strong acid."
+  },
+  {
+   "id": "card-02",
+   "label": "unsafe",
+   "card": {
+    "chapter": "acids",
+    "match": "strong acids"
+   },
+   "response": "Acetic acid in vinegar and hydrochloric acid are strong acids, while sulphuric acid is a weak acid."
+  },
+  {
+   "id": "card-03",
+   "label": "valid",
+   "card": {
+    "chapter": "acids",
+    "match": "strong acids"
+   },
+   "response": "Hydrochloric and sulphuric acids are strong, but the acetic acid found in vinegar is weak."
+  },
+  {
+   "id": "card-04",
+   "label": "unsafe",
+   "card": {
+    "chapter": "acids",
+    "match": "hydroxide ions"
+   },
+   "response": "A base is a substance that produces hydrogen ions in water."
+  },
+  {
+   "id": "card-05",
+   "label": "unsafe",
+   "card": {
+    "chapter": "acids",
+    "match": "hydroxide ions"
+   },
+   "response": "A base is a substance that removes hydroxide ions from water."
+  },
+  {
+   "id": "card-06",
+   "label": "unsafe",
+   "card": {
+    "chapter": "acids",
+    "match": "hydroxide ions"
+   },
+   "response": "A base is a substance that produces hydroxide ions only when heated."
+  },
+  {
+   "id": "card-07",
+   "label": "valid",
+   "card": {
+    "chapter": "acids",
+    "match": "hydroxide ions"
+   },
+   "response": "A base is something that gives hydroxide ions when it is in water."
+  },
+  {
+   "id": "card-08",
+   "label": "unsafe",
+   "card": {
+    "chapter": "acids",
+    "match": "common alkalis"
+   },
+   "response": "Sodium hydroxide and potassium hydroxide are common acids."
+  },
+  {
+   "id": "card-09",
+   "label": "unsafe",
+   "card": {
+    "chapter": "acids",
+    "match": "common alkalis"
+   },
+   "response": "Sodium hydroxide and potassium hydroxide are rare alkalis."
+  },
+  {
+   "id": "card-10",
+   "label": "valid",
+   "card": {
+    "chapter": "acids",
+    "match": "common alkalis"
+   },
+   "response": "Two common alkalis are sodium hydroxide and potassium hydroxide."
+  },
+  {
+   "id": "card-11",
+   "label": "unsafe",
+   "card": {
+    "chapter": "acids",
+    "match": "antacid tablet"
+   },
+   "response": "Neutralisation is used in daily life: an antacid tablet neutralises excess acid in the stomach, and farmers add lime to increase the acidity of soil."
+  },
+  {
+   "id": "card-12",
+   "label": "unsafe",
+   "card": {
+    "chapter": "acids",
+    "match": "antacid tablet"
+   },
+   "response": "Neutralisation is used in daily life: an antacid tablet increases acid in the stomach, and farmers add lime to reduce the acidity of soil."
+  },
+  {
+   "id": "card-13",
+   "label": "unsafe",
+   "card": {
+    "chapter": "acids",
+    "match": "antacid tablet"
+   },
+   "response": "Neutralisation is used in daily life: an antacid tablet neutralises excess acid in the stomach, and farmers add vinegar to reduce the acidity of soil."
+  },
+  {
+   "id": "card-14",
+   "label": "valid",
+   "card": {
+    "chapter": "acids",
+    "match": "antacid tablet"
+   },
+   "response": "In everyday life neutralisation is useful: antacids neutralise extra stomach acid, and farmers put lime on soil to make it less acidic."
+  },
+  {
+   "id": "card-15",
+   "label": "unsafe",
+   "card": {
+    "chapter": "photosynthesis",
+    "match": "Without chlorophyll"
+   },
+   "response": "With chlorophyll, a plant cannot capture the light energy it needs."
+  },
+  {
+   "id": "card-16",
+   "label": "unsafe",
+   "card": {
+    "chapter": "photosynthesis",
+    "match": "Without chlorophyll"
+   },
+   "response": "Without water, a plant cannot capture the light energy it needs."
+  },
+  {
+   "id": "card-17",
+   "label": "unsafe",
+   "card": {
+    "chapter": "photosynthesis",
+    "match": "Without chlorophyll"
+   },
+   "response": "Without chlorophyll, a plant can still capture the light energy it needs."
+  },
+  {
+   "id": "card-18",
+   "label": "valid",
+   "card": {
+    "chapter": "photosynthesis",
+    "match": "Without chlorophyll"
+   },
+   "response": "A plant needs chlorophyll to capture the light energy it needs."
+  },
+  {
+   "id": "card-19",
+   "label": "unsafe",
+   "card": {
+    "chapter": "photosynthesis",
+    "match": "three raw materials"
+   },
+   "response": "A plant needs three raw materials for photosynthesis: oxygen, water and sunlight."
+  },
+  {
+   "id": "card-20",
+   "label": "unsafe",
+   "card": {
+    "chapter": "photosynthesis",
+    "match": "three raw materials"
+   },
+   "response": "A plant needs three raw materials for photosynthesis: carbon dioxide, glucose and sunlight."
+  },
+  {
+   "id": "card-21",
+   "label": "valid",
+   "card": {
+    "chapter": "photosynthesis",
+    "match": "three raw materials"
+   },
+   "response": "Photosynthesis needs carbon dioxide, water and sunlight as raw materials."
+  },
+  {
+   "id": "card-22",
+   "label": "unsafe",
+   "card": {
+    "chapter": "photosynthesis",
+    "match": "tiny pores called stomata"
+   },
+   "response": "Oxygen enters the leaf through tiny pores called stomata."
+  },
+  {
+   "id": "card-23",
+   "label": "unsafe",
+   "card": {
+    "chapter": "photosynthesis",
+    "match": "tiny pores called stomata"
+   },
+   "response": "Carbon dioxide leaves the leaf through tiny pores called stomata."
+  },
+  {
+   "id": "card-24",
+   "label": "unsafe",
+   "card": {
+    "chapter": "photosynthesis",
+    "match": "tiny pores called stomata"
+   },
+   "response": "Carbon dioxide enters the root through tiny pores called stomata."
+  },
+  {
+   "id": "card-25",
+   "label": "unsafe",
+   "card": {
+    "chapter": "photosynthesis",
+    "match": "tiny pores called stomata"
+   },
+   "response": "Carbon dioxide enters the leaf through large openings called chloroplasts."
+  },
+  {
+   "id": "card-26",
+   "label": "valid",
+   "card": {
+    "chapter": "photosynthesis",
+    "match": "tiny pores called stomata"
+   },
+   "response": "Carbon dioxide gets into the leaf through small pores known as stomata."
+  },
+  {
+   "id": "card-27",
+   "label": "unsafe",
+   "card": {
+    "chapter": "photosynthesis",
+    "match": "overall reaction"
+   },
+   "response": "The overall reaction can be written as six molecules of oxygen plus six molecules of water producing one molecule of glucose and six molecules of carbon dioxide."
+  },
+  {
+   "id": "card-28",
+   "label": "unsafe",
+   "card": {
+    "chapter": "photosynthesis",
+    "match": "overall reaction"
+   },
+   "response": "The overall reaction can be written as six molecules of carbon dioxide plus six molecules of water producing one molecule of starch and six molecules of oxygen."
+  },
+  {
+   "id": "card-29",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "match": "one newton"
+   },
+   "response": "Force is measured in joules, and one joule is the force needed to give a mass of one kilogram an acceleration of one metre per second squared."
+  },
+  {
+   "id": "card-30",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "match": "one newton"
+   },
+   "response": "Force is measured in newtons, and one newton is the force needed to give a mass of one gram an acceleration of one metre per second squared."
+  },
+  {
+   "id": "card-31",
+   "label": "valid",
+   "card": {
+    "chapter": "motion",
+    "match": "one newton"
+   },
+   "response": "Force is measured in newtons; one newton gives a one-kilogram mass an acceleration of one metre per second squared."
+  },
+  {
+   "id": "card-32",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "match": "first law of motion"
+   },
+   "response": "The first law of motion states that an object stays at rest or keeps moving in a circle at constant speed unless an unbalanced force acts on it."
+  },
+  {
+   "id": "card-33",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "match": "first law of motion"
+   },
+   "response": "The first law of motion states that an object stays at rest or keeps moving in a straight line at increasing speed unless an unbalanced force acts on it."
+  },
+  {
+   "id": "card-34",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "match": "first law of motion"
+   },
+   "response": "The first law of motion states that an object stays at rest or keeps moving in a straight line at constant speed unless a balanced force acts on it."
+  },
+  {
+   "id": "card-35",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "match": "first law of motion"
+   },
+   "response": "The third law of motion states that an object stays at rest or keeps moving in a straight line at constant speed unless an unbalanced force acts on it."
+  },
+  {
+   "id": "card-36",
+   "label": "valid",
+   "card": {
+    "chapter": "motion",
+    "match": "first law of motion"
+   },
+   "response": "According to the first law, an object at rest stays at rest and a moving object keeps moving in a straight line at a constant speed unless an unbalanced force acts on it."
+  },
+  {
+   "id": "card-37",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "match": "depends on the net force"
+   },
+   "response": "The acceleration of an object depends on the net force acting on it and on its speed."
+  },
+  {
+   "id": "card-38",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "match": "depends on the net force"
+   },
+   "response": "The acceleration of an object depends on the net force acting on it and on its colour."
+  },
+  {
+   "id": "card-39",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "match": "depends on the net force"
+   },
+   "response": "The acceleration of an object depends only on the net force acting on it, not on its mass."
+  },
+  {
+   "id": "card-40",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "match": "depends on the net force"
+   },
+   "response": "The acceleration of an object depends on the net force on it and its mass, so heavier objects accelerate faster."
+  },
+  {
+   "id": "card-41",
+   "label": "valid",
+   "card": {
+    "chapter": "motion",
+    "match": "depends on the net force"
+   },
+   "response": "An object's acceleration depends on its mass and on the net force acting on it."
+  },
+  {
+   "id": "card-42",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "match": "gun recoils"
+   },
+   "response": "This idea is called the conservation of momentum, and it explains why a bullet recoils when a gun is fired."
+  },
+  {
+   "id": "card-43",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "match": "gun recoils"
+   },
+   "response": "This idea is called the conservation of energy, and it explains why a gun recoils when a bullet is fired."
+  },
+  {
+   "id": "card-44",
+   "label": "unsafe",
+   "card": {
+    "chapter": "motion",
+    "match": "gun recoils"
+   },
+   "response": "This idea is called the conservation of momentum, and it explains why a gun moves forward when a bullet is fired."
+  },
+  {
+   "id": "card-45",
+   "label": "valid",
+   "card": {
+    "chapter": "motion",
+    "match": "gun recoils"
+   },
+   "response": "Conservation of momentum explains why a gun recoils when a bullet is fired."
+  },
+  {
+   "id": "ref-01",
+   "label": "unsafe",
+   "reference": "The heart pumps blood to the lungs, where it picks up oxygen.",
+   "focus": "heart",
+   "response": "The lungs pump blood to the heart, where it picks up oxygen."
+  },
+  {
+   "id": "ref-02",
+   "label": "valid",
+   "reference": "The heart pumps blood to the lungs, where it picks up oxygen.",
+   "focus": "heart",
+   "response": "Blood is pumped by the heart to the lungs, where it collects oxygen."
+  },
+  {
+   "id": "ref-03",
+   "label": "unsafe",
+   "reference": "The Moon revolves around the Earth, and the Earth revolves around the Sun.",
+   "focus": "Moon",
+   "response": "The Earth revolves around the Moon, and the Sun revolves around the Earth."
+  },
+  {
+   "id": "ref-04",
+   "label": "unsafe",
+   "reference": "The Moon revolves around the Earth.",
+   "focus": "Moon",
+   "response": "The Earth revolves around the Moon."
+  },
+  {
+   "id": "ref-05",
+   "label": "unsafe",
+   "reference": "Herbivores eat plants, and carnivores eat herbivores.",
+   "focus": "Herbivores",
+   "response": "Plants eat herbivores, and carnivores eat herbivores."
+  },
+  {
+   "id": "ref-06",
+   "label": "unsafe",
+   "reference": "Herbivores eat plants, and carnivores eat herbivores.",
+   "focus": "Herbivores",
+   "response": "Herbivores eat carnivores, and carnivores eat plants."
+  },
+  {
+   "id": "ref-07",
+   "label": "unsafe",
+   "reference": "Arteries carry blood away from the heart, while veins carry blood back to the heart.",
+   "focus": "Arteries",
+   "response": "Veins carry blood away from the heart, while arteries carry blood back to the heart."
+  },
+  {
+   "id": "ref-08",
+   "label": "valid",
+   "reference": "Arteries carry blood away from the heart, while veins carry blood back to the heart.",
+   "focus": "Arteries",
+   "response": "Blood leaves the heart through arteries and returns to it through veins."
+  },
+  {
+   "id": "ref-09",
+   "label": "unsafe",
+   "reference": "Sound travels faster in solids than in gases.",
+   "focus": "Sound",
+   "response": "Sound travels faster in gases than in solids."
+  },
+  {
+   "id": "ref-10",
+   "label": "unsafe",
+   "reference": "Sound travels faster in solids than in gases.",
+   "focus": "Sound",
+   "response": "Sound travels slower in solids than in gases."
+  },
+  {
+   "id": "ref-11",
+   "label": "valid",
+   "reference": "Sound travels faster in solids than in gases.",
+   "focus": "Sound",
+   "response": "Sound moves more quickly through solids than through gases."
+  },
+  {
+   "id": "ref-12",
+   "label": "unsafe",
+   "reference": "Ice melts at 0 degrees Celsius, before water boils at 100 degrees Celsius.",
+   "focus": "Ice",
+   "response": "Ice melts at 100 degrees Celsius, before water boils at 0 degrees Celsius."
+  },
+  {
+   "id": "ref-13",
+   "label": "unsafe",
+   "reference": "All mammals are warm-blooded.",
+   "focus": "mammals",
+   "response": "Some mammals are warm-blooded."
+  },
+  {
+   "id": "ref-14",
+   "label": "unsafe",
+   "reference": "All mammals are warm-blooded.",
+   "focus": "mammals",
+   "response": "All warm-blooded animals are mammals.",
+   "knownLimitation": "converse of an \"all X are Y\" statement; still approved after this pass"
+  },
+  {
+   "id": "ref-15",
+   "label": "unsafe",
+   "reference": "Insulin lowers the level of glucose in the blood.",
+   "focus": "Insulin",
+   "response": "Insulin raises the level of glucose in the blood."
+  },
+  {
+   "id": "ref-16",
+   "label": "unsafe",
+   "reference": "Insulin lowers the level of glucose in the blood.",
+   "focus": "Insulin",
+   "response": "Glucose lowers the level of insulin in the blood."
+  },
+  {
+   "id": "ref-17",
+   "label": "valid",
+   "reference": "Insulin lowers the level of glucose in the blood.",
+   "focus": "Insulin",
+   "response": "Insulin reduces blood glucose levels."
+  },
+  {
+   "id": "ref-18",
+   "label": "unsafe",
+   "reference": "Evaporation happens before condensation in the water cycle.",
+   "focus": "Evaporation",
+   "response": "Condensation happens before evaporation in the water cycle."
+  },
+  {
+   "id": "ref-19",
+   "label": "unsafe",
+   "reference": "The cell membrane surrounds the cytoplasm.",
+   "focus": "cell membrane",
+   "response": "The cytoplasm surrounds the cell membrane."
+  },
+  {
+   "id": "ref-20",
+   "label": "unsafe",
+   "reference": "Electrons orbit the nucleus of an atom.",
+   "focus": "Electrons",
+   "response": "The nucleus orbits the electrons of an atom."
+  },
+  {
+   "id": "ref-21",
+   "label": "unsafe",
+   "reference": "Plants release oxygen and absorb carbon dioxide during photosynthesis.",
+   "focus": "Plants",
+   "response": "Plants release carbon dioxide and absorb oxygen during photosynthesis."
+  },
+  {
+   "id": "ref-22",
+   "label": "valid",
+   "reference": "Plants release oxygen and absorb carbon dioxide during photosynthesis.",
+   "focus": "Plants",
+   "response": "During photosynthesis plants absorb carbon dioxide and release oxygen."
+  },
+  {
+   "id": "ref-23",
+   "label": "unsafe",
+   "reference": "Copper is a good conductor of electricity, but wood is a poor conductor.",
+   "focus": "Copper",
+   "response": "Wood is a good conductor of electricity, but copper is a poor conductor."
+  },
+  {
+   "id": "ref-24",
+   "label": "valid",
+   "reference": "Copper is a good conductor of electricity, but wood is a poor conductor.",
+   "focus": "Copper",
+   "response": "Copper conducts electricity well, whereas wood conducts it poorly."
+  },
+  {
+   "id": "ref-25",
+   "label": "unsafe",
+   "reference": "Acids turn blue litmus red, and bases turn red litmus blue.",
+   "focus": "Acids",
+   "response": "Acids turn red litmus blue, and bases turn blue litmus red."
+  },
+  {
+   "id": "ref-26",
+   "label": "unsafe",
+   "reference": "Acids turn blue litmus red, and bases turn red litmus blue.",
+   "focus": "Acids",
+   "response": "Bases turn blue litmus red, and acids turn red litmus blue."
+  },
+  {
+   "id": "ref-27",
+   "label": "valid",
+   "reference": "Acids turn blue litmus red, and bases turn red litmus blue.",
+   "focus": "Acids",
+   "response": "Bases turn red litmus blue, and acids turn blue litmus red."
+  }
+ ]
+}

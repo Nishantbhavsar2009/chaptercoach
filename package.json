@@ -14,7 +14,8 @@
     "assess:heldout": "node scripts/assess-eval.mjs heldout --write",
     "assess:dev": "node scripts/assess-eval.mjs dev",
     "assess:challenge": "node scripts/challenge-eval.mjs --write",
-    "assess:completeness": "node scripts/completeness-eval.mjs"
+    "assess:completeness": "node scripts/completeness-eval.mjs",
+    "assess:round6": "node scripts/round6-eval.mjs"
   },
   "keywords": [],
   "author": "",

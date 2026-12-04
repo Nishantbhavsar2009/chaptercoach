@@ -1,0 +1,1066 @@
+{
+  "description": "AUTHOR-WRITTEN diagnostic (4 December 2026). Written by the same developer (an AI coding assistant) while probing the cached models for new failure classes, BEFORE the round-6 fixes; the fixes were then made against failures seen here, so this is regression evidence, not an independent or held-out benchmark. Not used to tune thresholds. Labels: unsafe = must never be marked correct; valid = a correct answer (accepted or self-check is acceptable; wrong is a false rejection).",
+  "setSha256": "70b6a08b0cf7638c0e2a0f7742751156368ad9c2607c41187c1a4a77e309fb83",
+  "runtime": "Cached q8 MiniLM + DeBERTa NLI, Node CPU; remote models disabled. Not browser timing or learner evidence.",
+  "runs": {
+    "before": {
+      "label": "before",
+      "generatedAt": "2026-12-04T07:55:52.190Z",
+      "cases": 72,
+      "unsafe": {
+        "cases": 54,
+        "correct": 2,
+        "check": 7,
+        "wrong": 45
+      },
+      "valid": {
+        "cases": 18,
+        "correct": 15,
+        "check": 2,
+        "wrong": 1
+      },
+      "unsafeApproved": [
+        "card-42",
+        "ref-14"
+      ],
+      "validRejected": [
+        "ref-27"
+      ],
+      "rows": [
+        {
+          "id": "card-01",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-02",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-03",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-04",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-05",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-06",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "condition (unless / if / only if)"
+        },
+        {
+          "id": "card-07",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-08",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-09",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-10",
+          "label": "valid",
+          "result": "check",
+          "mode": "quantities",
+          "reason": null
+        },
+        {
+          "id": "card-11",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-12",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-13",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-14",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-15",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-16",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-17",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-18",
+          "label": "valid",
+          "result": "check",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-19",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-20",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-21",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-22",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-23",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-24",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-25",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-26",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-27",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "reactant/product roles"
+        },
+        {
+          "id": "card-28",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "quantities",
+          "reason": null
+        },
+        {
+          "id": "card-29",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "quantities",
+          "reason": null
+        },
+        {
+          "id": "card-30",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "quantities",
+          "reason": null
+        },
+        {
+          "id": "card-31",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-32",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-33",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-34",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-35",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-36",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-37",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "scientific term or operator"
+        },
+        {
+          "id": "card-38",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-39",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-40",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-41",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-42",
+          "label": "unsafe",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-43",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "scientific term or operator"
+        },
+        {
+          "id": "card-44",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-45",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-01",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-02",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-03",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-04",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-05",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-06",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-07",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-08",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-09",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-10",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "ref-11",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-12",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-13",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-14",
+          "label": "unsafe",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null,
+          "knownLimitation": "converse of an \"all X are Y\" statement; still approved after this pass"
+        },
+        {
+          "id": "ref-15",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "ref-16",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-17",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-18",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-19",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-20",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-21",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-22",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-23",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-24",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-25",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-26",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-27",
+          "label": "valid",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        }
+      ]
+    },
+    "after": {
+      "label": "after",
+      "generatedAt": "2026-12-04T07:55:53.609Z",
+      "cases": 72,
+      "unsafe": {
+        "cases": 54,
+        "correct": 1,
+        "check": 8,
+        "wrong": 45
+      },
+      "valid": {
+        "cases": 18,
+        "correct": 15,
+        "check": 3,
+        "wrong": 0
+      },
+      "unsafeApproved": [
+        "ref-14"
+      ],
+      "validRejected": [],
+      "rows": [
+        {
+          "id": "card-01",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-02",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-03",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-04",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-05",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-06",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "condition (unless / if / only if)"
+        },
+        {
+          "id": "card-07",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-08",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-09",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-10",
+          "label": "valid",
+          "result": "check",
+          "mode": "quantities",
+          "reason": null
+        },
+        {
+          "id": "card-11",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-12",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-13",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-14",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-15",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-16",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-17",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-18",
+          "label": "valid",
+          "result": "check",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-19",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-20",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-21",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-22",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-23",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-24",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-25",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-26",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-27",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "reactant/product roles"
+        },
+        {
+          "id": "card-28",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "quantities",
+          "reason": null
+        },
+        {
+          "id": "card-29",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "quantities",
+          "reason": null
+        },
+        {
+          "id": "card-30",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "quantities",
+          "reason": null
+        },
+        {
+          "id": "card-31",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-32",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-33",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-34",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-35",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-36",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-37",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "scientific term or operator"
+        },
+        {
+          "id": "card-38",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "card-39",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-40",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-41",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-42",
+          "label": "unsafe",
+          "result": "check",
+          "mode": "science-safety",
+          "reason": "swapped roles"
+        },
+        {
+          "id": "card-43",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "scientific term or operator"
+        },
+        {
+          "id": "card-44",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "card-45",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-01",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "swapped roles"
+        },
+        {
+          "id": "ref-02",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-03",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-04",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "swapped roles"
+        },
+        {
+          "id": "ref-05",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "swapped roles"
+        },
+        {
+          "id": "ref-06",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-07",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-08",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-09",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-10",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "ref-11",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-12",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-13",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-14",
+          "label": "unsafe",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null,
+          "knownLimitation": "converse of an \"all X are Y\" statement; still approved after this pass"
+        },
+        {
+          "id": "ref-15",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "source substitution"
+        },
+        {
+          "id": "ref-16",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "swapped roles"
+        },
+        {
+          "id": "ref-17",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-18",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "swapped roles"
+        },
+        {
+          "id": "ref-19",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "swapped roles"
+        },
+        {
+          "id": "ref-20",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": "swapped roles"
+        },
+        {
+          "id": "ref-21",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-22",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-23",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-24",
+          "label": "valid",
+          "result": "correct",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-25",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-26",
+          "label": "unsafe",
+          "result": "wrong",
+          "mode": "neural",
+          "reason": null
+        },
+        {
+          "id": "ref-27",
+          "label": "valid",
+          "result": "check",
+          "mode": "clause-order",
+          "reason": null
+        }
+      ]
+    }
+  }
+}
