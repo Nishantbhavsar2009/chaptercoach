@@ -134,6 +134,24 @@ async function newPage(opts = {}) {
   await ctx.close();
 }
 
+// ---------- 1c. Motion entry: one-tap example answers fill the box on a phone, without checking or downloading ----------
+{
+  const { ctx, page } = await newPage({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
+  const requested = [];
+  page.on('request', (r) => requested.push(r.url()));
+  await page.goto(BASE);
+  await page.getByRole('button', { name: 'Try a Motion explanation (instant practice)' }).click();
+  await page.waitForSelector('text=Question 1 of', { timeout: 15000 });
+  const group = page.getByRole('group', { name: /Example answers to try/ });
+  check('Motion entry shows labelled example answers', await group.isVisible() && /written by the developer/.test(await group.innerText()));
+  await group.getByRole('button', { name: /torque instead of force/ }).click();
+  const value = await page.locator('#resp').inputValue();
+  check('example answer fills the box, with no check and no model download',
+    /net torque/.test(value) && await page.locator('.fb').count() === 0 && !requested.some((u) => /huggingface|hf\.co|ort-wasm/.test(u)));
+  check('example answers: no horizontal overflow on a phone', !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2)));
+  await ctx.close();
+}
+
 // ---------- 2. offline fallback: block Hugging Face -> lexical engine still works ----------
 {
   const { ctx, page } = await newPage();
